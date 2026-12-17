@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ItemStatus",
+  "type": "string",
+  "enum": [
+    "queued",
+    "active",
+    "done",
+    "failed",
+    "needs_review"
+  ]
+}

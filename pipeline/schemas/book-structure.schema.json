@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BookStructure",
+  "description": "A book outline is a JSON array of root headings.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/Heading"
+  },
+  "$defs": {
+    "Heading": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Heading"
+          }
+        },
+        "level": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pageEnd": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pageStart": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "title",
+        "pageStart",
+        "pageEnd",
+        "children"
+      ]
+    }
+  }
+}

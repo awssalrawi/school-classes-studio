@@ -20,9 +20,14 @@ jobs:
       - run: rustup default stable
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo build --workspace --locked
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --all-features --locked
+      - name: Check generated JSON schemas and TypeScript types
+        run: |
+          cargo run --locked -p school-core --example export_types
+          git status --short -- pipeline/schemas apps/web/src/types/generated
+          test -z "$(git status --porcelain -- pipeline/schemas apps/web/src/types/generated)"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

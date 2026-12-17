@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Job",
+  "type": "object",
+  "properties": {
+    "finishedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "itemId": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "logKey": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "percent": {
+      "type": "integer",
+      "format": "uint8",
+      "maximum": 100,
+      "minimum": 0
+    },
+    "stage": {
+      "type": "string"
+    },
+    "startedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "$ref": "#/$defs/JobStatus"
+    }
+  },
+  "required": [
+    "id",
+    "itemId",
+    "stage",
+    "status",
+    "percent"
+  ],
+  "$defs": {
+    "JobStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "active",
+        "done",
+        "failed"
+      ]
+    }
+  }
+}

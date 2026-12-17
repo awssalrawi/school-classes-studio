@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StageProgress",
+  "type": "object",
+  "properties": {
+    "percent": {
+      "type": "integer",
+      "format": "uint8",
+      "maximum": 100,
+      "minimum": 0
+    },
+    "stage": {
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/JobStatus"
+    }
+  },
+  "required": [
+    "stage",
+    "status",
+    "percent"
+  ],
+  "$defs": {
+    "JobStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "active",
+        "done",
+        "failed"
+      ]
+    }
+  }
+}

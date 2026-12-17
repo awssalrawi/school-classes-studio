@@ -2,6 +2,13 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-18 [codex] Phase 1 core domain, database and storage (PR #2)
+- Added the school, curriculum, job and feedback types in `school-core` and generated 22 JSON schemas and the web TypeScript declarations from them.
+- Added embedded SQLite migrations for the school tables, six bilingual grades and nine branches. Included a local migration command and tests for reopening the database and enforcing item constraints.
+- Added local storage for bytes and files, output key construction, reserved paths, and the feature-gated S3 stub. Documented setup and the storage boundary in README and `.learnings/`.
+- Added domain and storage tests. CI now runs with all features and checks generated files for drift.
+- Hand-off for Claude: the curriculum planner can reference `pipeline/schemas/book-structure.schema.json` and `pipeline/schemas/curriculum-plan.schema.json` when preparing the Phase 3 prompt.
+
 ## 2026-12-18 [codex] Phase 0 repository and workspace (PR #1)
 - Recorded the original files and Git LFS assets as the baseline on GitHub. Added the missing shared ignore rule for `.env` and documented the local settings check in `.learnings/`.
 - Added the three-crate Cargo workspace, pnpm workspace, lockfiles and English React placeholder. `./start.sh` builds the UI and starts the local Axum server, which reads `.env.local` and respects `SERVER_PORT`.
