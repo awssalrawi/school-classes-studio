@@ -1,0 +1,16 @@
+# Changelog
+
+Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+
+## 2026-12-17 [claude] English dashboard, GitHub repo recorded
+- The user decided the dashboard is English only; Arabic content shows in place with `dir="auto"`. Updated BUILD_PLAN Phase 5, PROJECT, ARCHITECTURE.
+- The GitHub repo `awssalrawi/school-classes-studio` exists (empty). BUILD_PLAN Phase 0 now has the exact first-push steps; WORKFLOW records the remote.
+- Hand-off for Codex: start Phase 0.
+
+## 2026-12-17 [claude] Project set up
+- Created the project from the user's brief: rules (CLAUDE.md = AGENTS.md), PROJECT, ARCHITECTURE, WORKFLOW, VIDEO_CRITERIA v1, BUILD_PLAN, ADR 0001 (stack), `.env.example`, `.gitignore`, `.gitattributes`, `.learnings/`.
+- Claude agents written for this project in `.claude/agents/`: curriculum-planner, lesson-scripter, criteria-reviewer, scene-planner, scene-writer, practice-writer, format-checker. scene-planner, scene-writer and format-checker are adapted from `salalem-video-studio/.claude/agents/`; the rest are new.
+- Skills copied (not linked) from `~/Desktop/Video-Era/salalem-video-studio/.claude/skills/` on 2026-12-17: animation, blender-director, blender-modeler, camera-cinematography, captions-overlay, character-artist, compositing, cut-the-curve, design-dna, environment-artist, figma, geometry-nodes, gsap-core, gsap-performance, gsap-plugins, gsap-react, gsap-timeline, gsap-utils, hard-surface, huashu-art-motion, hyperframes, hyperframes-cli, hyperframes-registry, lighting, lookdev, materials, media-use, motion-design, motion-doctrine, oversized-cursor, procedural-modeling, prop-artist, qa-review, references, remotion-to-hyperframes, rendering, reverse-any-video, rigging, scene-assembly, seam-craft, set-dressing, slideshow, style-sampling (80 MB).
+- Not copied (Salalem-specific or not needed): salalem-tutorial-video, changelog-video, vox-director, model-routing, graphify.
+- `.env.local` created with `ELEVENLABS_API_KEY` copied from salalem-video-studio's `.env.local` (not committed).
+- Hand-off for Codex: start `docs/BUILD_PLAN.md` Phase 0. Git is not initialised yet; that is Phase 0's first step.
