@@ -1,0 +1,35 @@
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 40%, #fff 25%, #f2f7ff);
+  color: #10244b;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  min-height: 100svh;
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 2rem 1rem 7vh;
+  text-align: center;
+}
+
+img {
+  width: min(80vw, 20rem);
+  height: auto;
+}
+
+h1 {
+  margin: 1.4rem 0 0.65rem;
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0;
+  color: #526583;
+  font-size: clamp(1rem, 3vw, 1.125rem);
+  line-height: 1.6;
+}

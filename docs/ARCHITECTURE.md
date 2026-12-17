@@ -4,7 +4,9 @@
 ```
 school-classes-studio/
 ├── README.md  AGENTS.md  CLAUDE.md  CHANGELOG.md  start.sh
-├── Cargo.toml  package.json        # Rust workspace, pnpm workspace
+├── Cargo.toml  Cargo.lock          # Rust workspace
+├── package.json  pnpm-workspace.yaml  pnpm-lock.yaml
+├── .github/                        # CODEOWNERS, PR template and CI workflows
 ├── .env.example  .gitignore  .gitattributes
 ├── docs/
 │   ├── PROJECT.md  ARCHITECTURE.md  WORKFLOW.md

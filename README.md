@@ -8,9 +8,36 @@ Turns school textbooks into short lesson videos (≤ 4 min) and practice files f
 - Code work list (Codex): `docs/BUILD_PLAN.md`
 - Who owns what: `docs/WORKFLOW.md`
 
-## Setup (Mac)
-1. `cp .env.example .env.local` and fill in keys (ElevenLabs is already set if this folder was made by Claude).
-2. `brew install poppler ffmpeg git-lfs` and `git lfs install`.
-3. Blender installed at `BLENDER_BIN`.
-4. Build and run steps arrive with BUILD_PLAN Phase 0 (`./start.sh`).
-5. To make the nightly run happen, the Mac must be awake at 23:00: `sudo pmset repeat wakeorpoweron MTWRFSU 22:55:00`.
+## Run locally (Phase 0)
+
+The Rust server serves an English placeholder page. No provider keys or media tools are needed yet.
+
+Use stable Rust with Cargo, rustfmt and Clippy, Node.js 24, pnpm 11.5.2 and Git LFS. From the repository root on a Mac, run
+
+```sh
+git lfs install --local
+git lfs pull
+test -f .env.local || cp .env.example .env.local
+pnpm install --frozen-lockfile
+./start.sh
+```
+
+Open [School Classes Studio](http://127.0.0.1:4600). The launcher builds the web app, then the server reads `.env.local` and serves only `apps/web/dist` on the loopback interface. Set `SERVER_PORT` in `.env.local` or override it for one run with `SERVER_PORT=4700 ./start.sh`. Press Ctrl+C to stop.
+
+Keep secrets in `.env.local`. Never commit it or `.env`.
+
+## Local checks
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo build --locked
+cargo test --workspace --locked
+pnpm -C apps/web lint
+pnpm -C apps/web typecheck
+pnpm build
+```
+
+## Later phases
+
+Book ingestion and rendering will need Poppler and FFmpeg (`brew install poppler ffmpeg`) and Blender at `BLENDER_BIN`. The nightly scheduler will need the Mac awake at 23:00. See [Scheduling](docs/ARCHITECTURE.md#5-scheduling).

@@ -1,0 +1,35 @@
+use std::{env, io, path::Path};
+
+use axum::Router;
+use tokio::net::TcpListener;
+use tower_http::services::ServeDir;
+
+const WEB_ROOT: &str = "apps/web/dist";
+
+fn main() -> io::Result<()> {
+    // Read local settings before starting any worker threads. Environment overrides win.
+    if Path::new(".env.local").try_exists()? {
+        dotenvy::from_path(".env.local").map_err(|_| {
+            io::Error::other("Could not load .env.local. Check its format and permissions.")
+        })?;
+    }
+    let port = env::var("SERVER_PORT").unwrap_or_else(|_| "4600".into());
+    let port = port
+        .parse::<u16>()
+        .map_err(|_| io::Error::other("SERVER_PORT must be a valid port number"))?;
+    if !Path::new(WEB_ROOT).join("index.html").is_file() {
+        return Err(io::Error::other("Missing web build. Run pnpm build first."));
+    }
+    serve(port)
+}
+
+#[tokio::main]
+async fn serve(port: u16) -> io::Result<()> {
+    let listener = TcpListener::bind(("127.0.0.1", port)).await?;
+    let app = Router::new().fallback_service(ServeDir::new(WEB_ROOT));
+    println!(
+        "School Classes Studio is listening at http://{}",
+        listener.local_addr()?
+    );
+    axum::serve(listener, app).await
+}

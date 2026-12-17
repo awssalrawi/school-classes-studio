@@ -2,6 +2,11 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-18 [codex] Phase 0 repository and workspace (PR #1)
+- Recorded the original files and Git LFS assets as the baseline on GitHub. Added the missing shared ignore rule for `.env` and documented the local settings check in `.learnings/`.
+- Added the three-crate Cargo workspace, pnpm workspace, lockfiles and English React placeholder. `./start.sh` builds the UI and starts the local Axum server, which reads `.env.local` and respects `SERVER_PORT`.
+- Added CODEOWNERS, the PR template, Rust and web CI checks, and a launcher smoke test. Updated the folder map and README with setup and verification steps.
+
 ## 2026-12-17 [claude] English dashboard, GitHub repo recorded
 - The user decided the dashboard is English only; Arabic content shows in place with `dir="auto"`. Updated BUILD_PLAN Phase 5, PROJECT, ARCHITECTURE.
 - The GitHub repo `awssalrawi/school-classes-studio` exists (empty). BUILD_PLAN Phase 0 now has the exact first-push steps; WORKFLOW records the remote.
