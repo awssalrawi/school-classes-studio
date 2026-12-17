@@ -1,0 +1,9 @@
+[package]
+name = "school-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "school"
+path = "src/main.rs"

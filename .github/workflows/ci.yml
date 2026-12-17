@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo build --workspace --locked
+      - run: cargo test --workspace --locked
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -C apps/web lint
+      - run: pnpm -C apps/web typecheck
+      - run: pnpm -C apps/web build
+      - name: Check the launcher and static files
+        shell: bash
+        run: |
+          echo 'SERVER_PORT=14600' > .env.local
+          ./start.sh &
+          server=$!
+          trap 'kill "$server"' EXIT
+          url=http://127.0.0.1:14600
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused "$url/" | cmp - apps/web/dist/index.html
+          for file in apps/web/dist/assets/*; do
+            curl -fsS "$url/${file#apps/web/dist/}" | cmp - "$file"
+          done
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/.env.local")" = 404
