@@ -80,7 +80,7 @@ axum, JSON, `/api` prefix. SSE at `/api/events` streams `{type, classId, itemId,
 ## Phase 3: Book ingest and curriculum planning
 - Extract text per page with `pdftotext -layout` (poppler; document `brew install poppler` in README) and outline with `pdfinfo`/`lopdf` bookmarks. Save `pages/NNNN.txt` and `book-structure.json` (`[{level, title, pageStart, pageEnd, children}]`).
 - Heading detection when there is no outline: numbered patterns (`الفصل`, `الوحدة`, `الدرس`, `Chapter`, `Unit`, `Lesson`, `1-2`, `١-٢`) plus `pdftotext -bbox-layout` font size. Keep it a pure function with tests on sample text.
-- Call Claude: `claude -p --agent curriculum-planner` with `book-structure.json` path and class info; expect `plan.json` validated against `pipeline/schemas/curriculum-plan.schema.json`. Retry once on invalid JSON with the validation error.
+- Call Claude: `claude -p --agent curriculum-planner` with `book-structure.json` path and class info; expect `plan.json` validated against `pipeline/schemas/curriculum-plan.schema.json`. Retry once on invalid JSON with the validation error. The agent follows `pipeline/curriculum/prompt.md` and also writes `coverage.json`; it uses **temporary ids** (plan 0, chapters/parts/items from 1, see the examples in `pipeline/curriculum/examples/`). On save, insert the plan, then remap the temporary item ids in coverage to the new database ids before inserting coverage rows.
   - **Claude:** `pipeline/curriculum/prompt.md` and the agent. Stub until then: one chapter per top heading, one part per second-level heading, one video per part, one practice item per part and one chapter_review item at the end of each chapter. The agent also writes `coverage.json`; plan approval is blocked until coverage is 100 % or the rest is marked skip.
 - Store the draft plan; SSE event `plan_ready`.
 
@@ -144,5 +144,5 @@ Implement `S3Storage` (aws-sdk-s3), a `school migrate-storage` command that copi
 | Needed by | Deliverable |
 |---|---|
 | Phase 2a | `page` block schema proposal (Codex owns the final types) |
-| Phase 3 | `pipeline/curriculum/prompt.md` (with coverage), agent `curriculum-planner`, `curriculum-plan` example |
+| Phase 3 | done: `pipeline/curriculum/prompt.md` (with coverage), agent `curriculum-planner`, examples in `pipeline/curriculum/examples/` |
 | Phase 6 | prompts for script, criteria-check, route, scene-specs, lesson page, practice, chapter review, feedback-triage; page templates in `engines/pages/` (lesson, practice, review) with one sample of each; `common/brand/brand.json`; 2–3 lesson style cards in `common/styles/`; voices in `common/sound/voices/`; HyperFrames lesson templates in `engines/hyperframes/`; Blender science scene kit in `engines/blender/` |

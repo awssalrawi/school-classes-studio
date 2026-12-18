@@ -1,0 +1,91 @@
+[
+  {
+    "planId": 0,
+    "bookId": 1,
+    "pageStart": 1,
+    "pageEnd": 8,
+    "headingPath": [
+      "المقدمة والفهرس"
+    ],
+    "itemIds": [],
+    "skipped": true
+  },
+  {
+    "planId": 0,
+    "bookId": 1,
+    "pageStart": 9,
+    "pageEnd": 10,
+    "headingPath": [
+      "الفصل الأول: الحركة",
+      "1-1 الحركة والسكون"
+    ],
+    "itemIds": [
+      1,
+      3,
+      7
+    ],
+    "skipped": false
+  },
+  {
+    "planId": 0,
+    "bookId": 1,
+    "pageStart": 11,
+    "pageEnd": 13,
+    "headingPath": [
+      "الفصل الأول: الحركة",
+      "1-1 الحركة والسكون"
+    ],
+    "itemIds": [
+      2,
+      3,
+      7
+    ],
+    "skipped": false
+  },
+  {
+    "planId": 0,
+    "bookId": 1,
+    "pageStart": 14,
+    "pageEnd": 15,
+    "headingPath": [
+      "الفصل الأول: الحركة",
+      "1-2 السرعة"
+    ],
+    "itemIds": [
+      4,
+      6,
+      7
+    ],
+    "skipped": false
+  },
+  {
+    "planId": 0,
+    "bookId": 1,
+    "pageStart": 16,
+    "pageEnd": 19,
+    "headingPath": [
+      "الفصل الأول: الحركة",
+      "1-2 السرعة"
+    ],
+    "itemIds": [
+      5,
+      6,
+      7
+    ],
+    "skipped": false
+  },
+  {
+    "planId": 0,
+    "bookId": 1,
+    "pageStart": 20,
+    "pageEnd": 21,
+    "headingPath": [
+      "الفصل الأول: الحركة",
+      "أسئلة الفصل"
+    ],
+    "itemIds": [
+      7
+    ],
+    "skipped": false
+  }
+]
