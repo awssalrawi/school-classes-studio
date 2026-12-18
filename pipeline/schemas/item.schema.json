@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Item",
+  "type": "object",
+  "properties": {
+    "attempts": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "bookRefs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BookRef"
+      }
+    },
+    "criteriaVersion": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CriteriaVersion"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "finishedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "goal": {
+      "type": "string"
+    },
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "kind": {
+      "$ref": "#/$defs/ItemKind"
+    },
+    "order": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scheduledFor": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "startedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "$ref": "#/$defs/ItemStatus"
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "order",
+    "kind",
+    "title",
+    "goal",
+    "bookRefs",
+    "status",
+    "attempts",
+    "outputs"
+  ],
+  "$defs": {
+    "BookRef": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "headingPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pageEnd": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pageStart": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "bookId",
+        "pageStart",
+        "pageEnd",
+        "headingPath"
+      ]
+    },
+    "CriteriaVersion": {
+      "description": "The numeric revision of the video criteria, e.g. 1 for v1.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "ItemKind": {
+      "type": "string",
+      "enum": [
+        "video",
+        "practice"
+      ]
+    },
+    "ItemStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "active",
+        "done",
+        "failed",
+        "needs_review"
+      ]
+    }
+  }
+}

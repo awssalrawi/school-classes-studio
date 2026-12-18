@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Class",
+  "type": "object",
+  "properties": {
+    "branchId": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "color": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "language": {
+      "type": "string"
+    },
+    "startedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "$ref": "#/$defs/ClassStatus"
+    },
+    "subjectNameAr": {
+      "type": "string"
+    },
+    "subjectNameEn": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "branchId",
+    "subjectNameAr",
+    "subjectNameEn",
+    "language",
+    "color",
+    "status",
+    "createdAt"
+  ],
+  "$defs": {
+    "ClassStatus": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "ready",
+        "running",
+        "paused",
+        "complete"
+      ]
+    }
+  }
+}

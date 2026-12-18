@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grade",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "nameAr": {
+      "type": "string"
+    },
+    "nameEn": {
+      "type": "string"
+    },
+    "number": {
+      "type": "integer",
+      "format": "uint8",
+      "maximum": 255,
+      "minimum": 0
+    },
+    "stage": {
+      "$ref": "#/$defs/Stage"
+    }
+  },
+  "required": [
+    "id",
+    "stage",
+    "number",
+    "nameAr",
+    "nameEn"
+  ],
+  "$defs": {
+    "Stage": {
+      "type": "string",
+      "enum": [
+        "intermediate",
+        "preparatory"
+      ]
+    }
+  }
+}

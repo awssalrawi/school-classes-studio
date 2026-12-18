@@ -15,6 +15,11 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-18 Reserve database and scratch paths in local storage
+- Category / Area / Status: best_practice / backend / resolved
+- What happened: The default storage root also contains SQLite files and the scratch directory. A recursive listing of every file would expose both as media objects.
+- What to do next time: Keep storage key validation consistent across reads, writes, URLs, deletion and listing. Test private paths and symlinks alongside ordinary files.
+
 ## 2026-12-18 Check both local environment filenames before staging
 - Category / Area / Status: best_practice / infra / resolved
 - What happened: The original ignore rules covered `.env.local` but missed `.env`. The baseline excluded both, and Phase 0 added the missing shared rule.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Branch",
+  "type": "object",
+  "properties": {
+    "gradeId": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "kind": {
+      "$ref": "#/$defs/BranchKind"
+    }
+  },
+  "required": [
+    "id",
+    "gradeId",
+    "kind"
+  ],
+  "$defs": {
+    "BranchKind": {
+      "type": "string",
+      "enum": [
+        "general",
+        "scientific",
+        "literary"
+      ]
+    }
+  }
+}

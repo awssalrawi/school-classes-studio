@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CurriculumPlan",
+  "type": "object",
+  "properties": {
+    "approvedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Chapter"
+      }
+    },
+    "classId": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "#/$defs/PlanStatus"
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "classId",
+    "version",
+    "status",
+    "createdAt",
+    "chapters"
+  ],
+  "$defs": {
+    "BookRef": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "headingPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pageEnd": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pageStart": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "bookId",
+        "pageStart",
+        "pageEnd",
+        "headingPath"
+      ]
+    },
+    "Chapter": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "order": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Part"
+          }
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "title",
+        "parts"
+      ]
+    },
+    "CriteriaVersion": {
+      "description": "The numeric revision of the video criteria, e.g. 1 for v1.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "Item": {
+      "type": "object",
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "bookRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BookRef"
+          }
+        },
+        "criteriaVersion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CriteriaVersion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finishedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "goal": {
+          "type": "string"
+        },
+        "id": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/ItemKind"
+        },
+        "order": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scheduledFor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "startedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/ItemStatus"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "kind",
+        "title",
+        "goal",
+        "bookRefs",
+        "status",
+        "attempts",
+        "outputs"
+      ]
+    },
+    "ItemKind": {
+      "type": "string",
+      "enum": [
+        "video",
+        "practice"
+      ]
+    },
+    "ItemStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "active",
+        "done",
+        "failed",
+        "needs_review"
+      ]
+    },
+    "Part": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Item"
+          }
+        },
+        "order": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "title",
+        "items"
+      ]
+    },
+    "PlanStatus": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved"
+      ]
+    }
+  }
+}

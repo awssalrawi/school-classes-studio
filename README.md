@@ -8,7 +8,7 @@ Turns school textbooks into short lesson videos (≤ 4 min) and practice files f
 - Code work list (Codex): `docs/BUILD_PLAN.md`
 - Who owns what: `docs/WORKFLOW.md`
 
-## Run locally (Phase 0)
+## Run locally
 
 The Rust server serves an English placeholder page. No provider keys or media tools are needed yet.
 
@@ -26,13 +26,21 @@ Open [School Classes Studio](http://127.0.0.1:4600). The launcher builds the web
 
 Keep secrets in `.env.local`. Never commit it or `.env`.
 
+## Core data (Phase 1)
+
+Run `cargo run --locked -p school-core --example migrate` from the repository root to create or update `data/school.db`. This applies the embedded migrations and prints the counts of grades and branches. Running it again preserves existing data. The placeholder server still runs independently of the database.
+
+`school_core::db::open(path)` applies the same migrations before returning a SQLite pool. `LocalStorage::from_env()` reads `STORAGE_ROOT` from the process environment, defaulting to `data/`. Store relative keys such as `outputs/g5/scientific/physics/ch01/p03/item-0007/video.mp4`. The database and `work/` are reserved. Local URLs use the future `/media/` route. The `s3` feature currently returns an unsupported-operation error.
+
+After editing `crates/school-core/src/domain.rs`, run `cargo run --locked -p school-core --example export_types`. Commit the generated JSON schemas in `pipeline/schemas/` and TypeScript declarations in `apps/web/src/types/generated/` together. CI regenerates them to check for changes.
+
 ## Local checks
 
 ```sh
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo build --locked
-cargo test --workspace --locked
+cargo test --workspace --all-features --locked
 pnpm -C apps/web lint
 pnpm -C apps/web typecheck
 pnpm build
