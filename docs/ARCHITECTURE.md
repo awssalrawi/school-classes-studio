@@ -61,6 +61,8 @@ Grade (1–6; stage intermediate|preparatory; number 1–3)
 - **Class status:** `draft` (no approved plan) → `ready` (plan approved) → `running` (started) ⇄ `paused` → `complete`.
 
 ## 3. Pipeline for one item
+Phase 4 uses `PIPELINE_MODE=stub`. Item kind determines the ordered stages. Each `pipeline/<stage>/stage.toml` declares the executor kind, agent, relative inputs and outputs, and `timeoutSec`. Page stages expand `{page}` to `lesson`, `practice` or `review`. Every attempt updates `jobs` and sends SSE progress. Each version has its own directory under the item, tracked by `pipeline_runs`. Stage logs include input and output checksums for recovery. The stub check stages support `stubQaWarnings` for tests.
+
 Every stage writes its files into the item's work folder `data/outputs/<grade>/<branch>/<class>/<chapter>/<part>/<item>/` and the runner tracks progress in the DB (stage, percent, log).
 
 | # | Stage | Executor | Writes |
@@ -75,9 +77,9 @@ Every stage writes its files into the item's work folder `data/outputs/<grade>/<
 | 8 | render | hyperframes / blender / aivideo | `renders/scene-NN.mp4` |
 | 9 | assemble | ffmpeg | `video.mp4`, `thumb.jpg`, `captions.vtt` |
 | 10 | QA | claude (`criteria-reviewer`) + ffprobe | `qa.json` (duration ≤ 240 s, audio levels, contact sheet check) |
-| 11 | publish | runner | moves final files to storage, marks the item `done` |
+| 11 | publish | runner | stores versioned outputs and marks the item `in_review` |
 
-Stage 11 marks the item `in_review`, not `done`. A **video** item also runs the **lesson page** stages after QA (same night): `lesson-page-writer` → `lesson.page.json` → criteria check → render `lesson.html`.
+Only approval marks the item `done`. A **video** item also runs the **lesson page** stages after QA (same night): `lesson-page-writer` → `lesson.page.json` → criteria check → render `lesson.html`.
 
 A **practice** item runs: context (+ the part's approved scripts) → `practice-writer` → `practice.page.json` → criteria check → render `practice.html` → publish to review.
 A **chapter_review** item runs: context (whole chapter + approved pages) → `review-writer` → `review.page.json` → criteria check → render `review.html` → publish to review.
@@ -108,10 +110,10 @@ A **chapter_review** item runs: context (whole chapter + approved pages) → `re
 5. The user edits and approves in the UI. Approval freezes a plan version; edits after start apply only to queued items.
 
 ## 5. Scheduling
-- `school-server` runs a scheduler (tokio-cron) at `NIGHTLY_AT` (default 23:00, Mac local time). For each `running` class it takes the first `queued` item and runs its pipeline. Classes run one after another (render is the bottleneck), in a stable order.
+- `school-server` runs a scheduler (tokio-cron) at `NIGHTLY_AT` (default 23:00, Mac local time). The scheduler checks local time each minute and on startup. It records the latest due local slot in `classes.last_run_date` in the same transaction as the item claim. Classes run one after another (render is the bottleneck), in a stable order.
 - A missed night (Mac asleep or off) runs on next start; it never makes two items for one class in one night.
 - macOS: a `launchd` agent keeps the server running; `pmset repeat wakeorpoweron MTWRFSU 22:55:00` wakes the Mac. Setup steps live in README.
-- Each night, per running class: a pending revision first; otherwise the next `queued` item (unless the review backlog guard is hit).
+- Each running class resumes interrupted work first. Ready revisions take priority over failed retries and the ordered queue. The review backlog guard skips new work for that slot.
 - Manual controls: run next item now, regenerate a revision now, pause/resume class, retry failed item.
 
 ## 6. Storage

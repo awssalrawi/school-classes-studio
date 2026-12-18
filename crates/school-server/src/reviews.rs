@@ -1,24 +1,23 @@
 use axum::extract::{Path, State};
 use school_core::{
-    domain::{
-        ClassStatus, Item, ItemStatus, ItemVersion, Job, Review, ReviewDecision, ReviewNoteInput,
-        VersionReason,
-    },
-    storage::{OutputKey, PutSource, Storage},
+    domain::{Item, ItemStatus, ItemVersion, Job, Review, ReviewDecision, ReviewNoteInput},
+    storage::Storage,
 };
 use serde::Deserialize;
-use sqlx::{SqliteConnection, query, query_as, query_scalar, types::Json as SqlJson};
+use sqlx::{SqliteConnection, query, query_as, query_scalar};
 
-use crate::{Json, Result, Studio, Value, bad, classes, conflict, criteria, json, nonempty};
+use crate::{
+    Json, Result, Studio, Value, bad, classes, conflict, json, nonempty, scheduler::Request,
+};
 
-async fn load(db: &mut SqliteConnection, id: u32) -> Result<Item> {
+pub(super) async fn load(db: &mut SqliteConnection, id: u32) -> Result<Item> {
     Ok(query_as("SELECT * FROM items WHERE id=?")
         .bind(id)
         .fetch_one(db)
         .await?)
 }
 
-async fn owner(db: &mut SqliteConnection, id: u32) -> Result<u32> {
+pub(super) async fn owner(db: &mut SqliteConnection, id: u32) -> Result<u32> {
     Ok(query_scalar("SELECT class_id FROM class_items WHERE id=?")
         .bind(id)
         .fetch_one(db)
@@ -202,6 +201,15 @@ async fn decide(
         ReviewDecision::Approve => {
             query("UPDATE items SET status='done', outputs_json=(SELECT outputs_json FROM item_versions WHERE id=?)
                 WHERE id=?").bind(version).bind(id).execute(&mut *tx).await?;
+            query(
+                "UPDATE classes SET status='complete' WHERE id=? AND NOT EXISTS (
+                SELECT 1 FROM class_items i JOIN plans p ON p.id=i.plan_id
+                WHERE i.class_id=? AND p.status='approved' AND i.status!='done')",
+            )
+            .bind(class)
+            .bind(class)
+            .execute(&mut *tx)
+            .await?;
             "done"
         }
         ReviewDecision::RequestChanges => {
@@ -232,10 +240,6 @@ async fn decide(
                 .bind(id)
                 .execute(&mut *tx)
                 .await?;
-            query("INSERT INTO jobs(item_id,stage) VALUES(?,'feedback-triage')")
-                .bind(id)
-                .execute(&mut *tx)
-                .await?;
             "changes_requested"
         }
     };
@@ -243,6 +247,13 @@ async fn decide(
     tx.commit().await?;
     app.events
         .emit("review_decided", class, Some(id), "review", 100, status);
+    if decision == ReviewDecision::RequestChanges && app.pipeline.is_some() {
+        // Notes are already durable. A restart also picks up unfinished triage.
+        let _guard = app.serial.lock().await;
+        if let Err(e) = crate::runner::triage(app, class, id).await {
+            eprintln!("Feedback triage for item {id} failed: {e:#}");
+        }
+    }
     Ok(Json(result))
 }
 
@@ -262,130 +273,9 @@ pub async fn retry(State(app): State<Studio>, Path(id): Path<u32>) -> Result<Jso
 }
 
 pub async fn run_next(State(app): State<Studio>, Path(class): Path<u32>) -> Result<Json<Item>> {
-    publish_stub(&app, ManualRun::Next(class)).await
+    app.manual(Request::Next(class)).await.map(Json)
 }
 
 pub async fn regenerate(State(app): State<Studio>, Path(id): Path<u32>) -> Result<Json<Item>> {
-    publish_stub(&app, ManualRun::Revision(id)).await
-}
-
-enum ManualRun {
-    Next(u32),
-    Revision(u32),
-}
-
-// Phase 2 exercises the review boundary with a small, versioned JSON receipt.
-// No scheduler, AI provider, page renderer or video pipeline runs here.
-async fn publish_stub(app: &Studio, run: ManualRun) -> Result<Json<Item>> {
-    let mut tx = app.write().await?;
-    let class = match run {
-        ManualRun::Next(class) => class,
-        ManualRun::Revision(id) => owner(&mut tx, id).await?,
-    };
-    let row = classes::load(&mut tx, class).await?;
-    if row.status != ClassStatus::Running
-        && !(row.status == ClassStatus::Paused && matches!(run, ManualRun::Revision(_)))
-    {
-        return Err(conflict("Class must be running"));
-    }
-    let busy: bool =
-        query_scalar("SELECT EXISTS(SELECT 1 FROM active_items_by_class WHERE class_id=?)")
-            .bind(class)
-            .fetch_one(&mut *tx)
-            .await?;
-    if busy {
-        return Err(conflict("Another item is active"));
-    }
-    let (id, reason) = if let ManualRun::Revision(id) = run {
-        if load(&mut tx, id).await?.status != ItemStatus::ChangesRequested {
-            return Err(conflict("No revision was requested"));
-        }
-        query("UPDATE jobs SET status='done',percent=100,started_at=CURRENT_TIMESTAMP,finished_at=CURRENT_TIMESTAMP
-               WHERE item_id=? AND stage='feedback-triage' AND status='queued'").bind(id).execute(&mut *tx).await?;
-        (id, VersionReason::Revision)
-    } else {
-        let (id, priority): (u32, i64) = query_as(
-            "SELECT i.id,i.retry_priority FROM class_items i JOIN plans p ON p.id=i.plan_id
-            WHERE i.class_id=? AND p.status='approved' AND i.status='queued'
-            ORDER BY p.version DESC,i.retry_priority DESC,i.chapter_ord,i.part_ord,i.ord LIMIT 1",
-        )
-        .bind(class)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(|| conflict("No queued item"))?;
-        (
-            id,
-            if priority > 0 {
-                VersionReason::Retry
-            } else {
-                VersionReason::First
-            },
-        )
-    };
-    let criteria = criteria::version(&tokio::fs::read_to_string(app.criteria.as_ref()).await?)?;
-    let version: u32 =
-        query_scalar("SELECT coalesce(max(version),0)+1 FROM item_versions WHERE item_id=?")
-            .bind(id)
-            .fetch_one(&mut *tx)
-            .await?;
-    query("UPDATE items SET status='active',started_at=CURRENT_TIMESTAMP,finished_at=NULL,attempts=attempts+1,
-           retry_priority=0 WHERE id=?").bind(id).execute(&mut *tx).await?;
-    let (grade, branch, chapter, part): (_, _, u32, u32) = query_as(
-        "SELECT b.grade_id,b.kind,i.chapter_ord,i.part_ord FROM class_items i
-        JOIN classes c ON c.id=i.class_id JOIN branches b ON b.id=c.branch_id WHERE i.id=?",
-    )
-    .bind(id)
-    .fetch_one(&mut *tx)
-    .await?;
-    let key = OutputKey {
-        grade,
-        branch,
-        class: &class.to_string(),
-        chapter: chapter.max(1),
-        part: part.max(1),
-        item: id,
-    }
-    .file(&format!("v{version}-{}.json", uuid::Uuid::new_v4()))?;
-    let receipt = json!({"stub":true,"itemId":id,"version":version,"reason":reason,"criteriaVersion":criteria});
-    let version_id: u32 = query_scalar(
-        "INSERT INTO item_versions(item_id,version,reason,criteria_version,outputs_json,qa_json)
-        VALUES(?,?,?,?,?,?) RETURNING id",
-    )
-    .bind(id)
-    .bind(version)
-    .bind(reason)
-    .bind(criteria)
-    .bind(SqlJson([&key]))
-    .bind(SqlJson(
-        json!({"warnings":["Phase 2 stub. No media was generated."]}),
-    ))
-    .fetch_one(&mut *tx)
-    .await?;
-    query(
-        "INSERT INTO jobs(item_id,stage,status,percent,started_at,finished_at)
-           VALUES(?,'stub','done',100,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
-    )
-    .bind(id)
-    .execute(&mut *tx)
-    .await?;
-    let item = query_as(
-        "UPDATE items SET status='in_review',current_version_id=?,criteria_version=?,
-        finished_at=CURRENT_TIMESTAMP WHERE id=? RETURNING *",
-    )
-    .bind(version_id)
-    .bind(criteria)
-    .bind(id)
-    .fetch_one(&mut *tx)
-    .await?;
-    app.storage
-        .put(&key, PutSource::Bytes(receipt.to_string().as_bytes()))?;
-    if let Err(error) = tx.commit().await {
-        let _ = app.storage.delete(&key);
-        return Err(error.into());
-    }
-    app.events
-        .emit("progress", class, Some(id), "stub", 100, "in_review");
-    app.events
-        .emit("review_ready", class, Some(id), "publish", 100, "in_review");
-    Ok(Json(item))
+    app.manual(Request::Revision(id)).await.map(Json)
 }

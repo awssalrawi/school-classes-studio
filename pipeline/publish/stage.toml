@@ -1,0 +1,5 @@
+kind = "runner"
+agent = "publish"
+inputs = ["{page}.html"]
+outputs = ["publish.json"]
+timeoutSec = 60

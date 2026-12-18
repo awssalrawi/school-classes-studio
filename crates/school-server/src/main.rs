@@ -27,8 +27,30 @@ fn main() -> io::Result<()> {
 #[tokio::main]
 async fn serve(port: u16) -> io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
+    // Prevent a second server on another port from treating live work as
+    // a crash. The OS releases this lock even when the process is killed.
+    std::fs::create_dir_all("data/work")?;
+    let lock = std::fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open("data/work/server.lock")?;
+    lock.try_lock()
+        .map_err(|e| io::Error::other(format!("Cannot claim the Studio server lock: {e}")))?;
     let pool = db::open("data/school.db").await.map_err(io::Error::other)?;
-    let studio = Studio::new(pool, LocalStorage::from_env()?, "docs/VIDEO_CRITERIA.md");
+    let mut studio = Studio::new(pool, LocalStorage::from_env()?, "docs/VIDEO_CRITERIA.md");
+    match env::var("PIPELINE_MODE").unwrap_or_default().as_str() {
+        "stub" => {
+            studio = studio.with_stub_pipeline("pipeline".into(), std::time::Duration::from_secs(2))
+        }
+        "" => println!("Item generation disabled. Set PIPELINE_MODE=stub for placeholder runs."),
+        _ => {
+            return Err(io::Error::other(
+                "Unsupported PIPELINE_MODE. Use stub or leave it unset.",
+            ));
+        }
+    }
+    let _scheduler = studio.start_scheduler().await.map_err(io::Error::other)?;
     studio.start_ingest(env::current_dir()?, "claude".into());
     let app = studio.router().fallback_service(ServeDir::new(WEB_ROOT));
     println!(

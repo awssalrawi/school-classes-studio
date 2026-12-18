@@ -1,0 +1,5 @@
+kind = "engine"
+agent = "ffmpeg"
+inputs = ["renders/scene-01.mp4", "voice/narration.wav"]
+outputs = ["video.mp4", "thumb.jpg", "captions.vtt"]
+timeoutSec = 60

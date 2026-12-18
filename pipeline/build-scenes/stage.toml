@@ -1,0 +1,5 @@
+kind = "engine"
+agent = "scene-builder"
+inputs = ["scenes/scene-01.spec.json", "voice/timing.json"]
+outputs = ["scenes/scene-01/index.html"]
+timeoutSec = 60

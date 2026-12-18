@@ -15,6 +15,11 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-18 Recover the same version after a nightly interruption
+- Category / Area / Status: best_practice / backend / resolved
+- What happened: A server can stop after a stage writes files and before publication. The local date alone cannot distinguish an interrupted run from a finished one.
+- What to do next time: Persist the slot date, active item and version directory together. Check the completed job and its input and output hashes before reusing files. Test by killing a real server during a stage and restarting on the same SQLite database.
+
 ## 2026-12-18 Real school PDFs: text layer yes, OCR no, images needed
 - Category / Area / Status: knowledge_gap / curriculum / resolved
 - What happened: The Iraqi Intermediate 1 maths book has a text layer but no outline. Poppler text reverses lam-alef, mirrors brackets, scatters diacritics and loses superscripts; heading heuristics found 419 noisy headings. Tesseract ara+eng was worse on maths. The contents page parsed cleanly into 7 chapters and 40 lessons.

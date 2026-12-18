@@ -2,6 +2,13 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-18 [codex] Phase 4 nightly scheduler and resumable stage runner (PR #9)
+- Added migration 0004, durable local-night claims, startup and wake catch-up, stable class ordering, priority for revisions and failed retries, and the configurable review backlog guard.
+- Replaced manual stub receipts with the shared item runner. Added 17 stage definitions, opt-in two-second stub executors, per-attempt logs and SSE, timeouts, retry, checksum validation, and selective copying from previous versions.
+- Publishing sends a new version to review, including warnings after two QA rejections. The last approval completes the class. A server lock prevents competing processes from resuming the same work.
+- Added `school setup-launchd`, documented the optional wake command and updated environment and architecture notes. Tested two classes on a live local cron tick, clock-controlled nights, timeout and failure recovery, a killed and restarted server, and a temporary LaunchAgent plist.
+- Hand-off for Claude — the stage definitions describe the files and agent names used by stub runs. Real production executors remain in Phase 6.
+
 ## 2026-12-18 [codex] Phase 3.1 printed contents and page images (PR #8)
 - Added Arabic and English contents parsing before bookmarks and heading heuristics, with continuation pages, wrapped titles, pre-test and test boundaries, and a check for printed page offsets up to three pages.
 - Normalized unambiguous Arabic ligatures and brackets, removed isolated diacritics and excluded damaged titles. Added one 150 DPI PNG per PDF page and supplied the planner with text, images and `toc.txt` when present. No OCR.

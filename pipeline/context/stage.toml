@@ -1,0 +1,5 @@
+kind = "runner"
+agent = "context"
+inputs = []
+outputs = ["context.json"]
+timeoutSec = 60
