@@ -10,13 +10,15 @@ Turns school textbooks into short lesson videos (≤ 4 min) and practice files f
 
 ## Run locally
 
-The Rust server provides the local API and an English placeholder page. No provider keys or media tools are needed for Phase 2.
+The Rust server provides the local API and an English placeholder page. PDF extraction needs Poppler. Automatic planning needs Claude Code signed in on the server machine.
 
 Use stable Rust with Cargo, rustfmt and Clippy, Node.js 24, pnpm 11.5.2 and Git LFS. From the repository root on a Mac, run
 
 ```sh
 git lfs install --local
 git lfs pull
+brew install poppler
+claude auth status
 test -f .env.local || cp .env.example .env.local
 pnpm install --frozen-lockfile
 ./start.sh
@@ -26,11 +28,19 @@ Open [School Classes Studio](http://127.0.0.1:4600). The launcher builds the web
 
 Keep secrets in `.env.local`. Never commit it or `.env`.
 
-## Phase 2 API
+## Book ingest and curriculum planning
+
+Upload a text PDF to a draft class. The server queues a background job and resumes interrupted jobs on startup. It saves UTF-8 text in `pages/NNNN.txt` and headings in `book-structure.json` under the PDF storage key without its `.pdf` suffix. It uses bookmarks first, then Arabic and English heading patterns and relative font sizes. Image-only scans need OCR before upload. On Linux, install `poppler-utils`.
+
+The server runs `claude -p --agent curriculum-planner` with the class details, outlines and page text for the class’s books. Only upload material you can share with Claude. Temporary inputs and outputs live under `data/work/`. The server validates both files and retries invalid output once. It saves the draft and coverage together, then sends `plan_ready` through `GET /api/events`. Read the result at `GET /api/classes/{id}/plan`. For `ingest_failed`, check the server log and `GET /api/classes/{id}/books` for job status and any extracted headings.
+
+The standard tests use a local planner double. Run `cargo test --locked -p school-server --test api live_planner -- --ignored --nocapture` to send the two synthetic fixtures through the signed-in agent. This uses your Claude account.
+
+## Local API
 
 Use `GET /api/school` to find a branch. The complete integration examples are in [api.rs](crates/school-server/tests/api.rs). Run them with `cargo test -p school-server --test api`. Tests use temporary storage, databases and copies of the criteria file under `data/work/`.
 
-1. Create a class with `POST /api/classes` and upload a PDF in multipart field `file` to `POST /api/classes/{id}/books` (128 MiB request limit). The server reads the page count and queues ingest. Text extraction and automatic plans arrive in Phase 3.
+1. Create a class with `POST /api/classes` and upload a PDF in multipart field `file` to `POST /api/classes/{id}/books` (128 MiB request limit). The server reads the page count and queues ingest.
 2. Send the full draft tree to `PUT /api/classes/{id}/plan`. Each save creates a snapshot with server-assigned IDs. Use `chapters[].parts[].items[]`, with a title on each node and `kind`, `goal` and `bookRefs` on items. Each reference has `bookId`, inclusive `pageStart` and `pageEnd`, and an array of headings in `headingPath`. Supply `order` or use array order.
 3. Inspect `GET /api/classes/{id}/coverage`. Map gaps to items or include intentional omissions in the draft's `skippedRanges` array using `bookId`, `pageStart` and `pageEnd`. POST to `/api/classes/{id}/plan/approve` to freeze the latest complete draft, then `/api/classes/{id}/start` to assign one local date per night.
 4. POST to `/api/classes/{id}/run-next` to create a stub version. Open `GET /api/reviews/inbox`. Manual runs and revisions create versioned JSON receipts. No real content or nightly job runs in this phase.
@@ -62,4 +72,4 @@ pnpm build
 
 ## Later phases
 
-Book ingestion and rendering will need Poppler and FFmpeg (`brew install poppler ffmpeg`) and Blender at `BLENDER_BIN`. The nightly scheduler will need the Mac awake at 23:00. See [Scheduling](docs/ARCHITECTURE.md#5-scheduling).
+Rendering will need FFmpeg (`brew install ffmpeg`) and Blender at `BLENDER_BIN`. The nightly scheduler will need the Mac awake at 23:00. See [Scheduling](docs/ARCHITECTURE.md#5-scheduling).

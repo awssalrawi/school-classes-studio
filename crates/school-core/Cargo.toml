@@ -8,6 +8,10 @@ publish.workspace = true
 s3 = []
 
 [dependencies]
+lopdf = { version = "0.48", default-features = false }
+regex = "1"
+roxmltree = "0.21"
+unicode-normalization = "0.1"
 cap-std = "4"
 cap-tempfile = "4"
 percent-encoding = "2"

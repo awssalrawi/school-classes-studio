@@ -2,7 +2,9 @@
 mod classes;
 mod criteria;
 mod events;
+mod ingest;
 mod media;
+mod planner;
 mod plans;
 mod reviews;
 mod settings;
@@ -26,6 +28,7 @@ pub struct Studio {
     storage: Arc<LocalStorage>,
     criteria: Arc<PathBuf>,
     events: events::Events,
+    ingest: Arc<tokio::sync::Notify>,
 }
 
 impl Studio {
@@ -35,6 +38,7 @@ impl Studio {
             storage: Arc::new(storage),
             criteria: Arc::new(criteria.into()),
             events: events::Events::default(),
+            ingest: Default::default(),
         }
     }
 
