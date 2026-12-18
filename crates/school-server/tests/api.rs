@@ -584,6 +584,11 @@ test -n "$dir"
 grep -q '"classId": 1' "$dir/class.json"
 test -s "$dir/books/1/book-structure.json"
 test -s "$dir/books/1/pages/0003.txt"
+test -s "$dir/books/1/images/0001.png"
+test -s "$dir/books/1/images/0003.png"
+test ! -e "$dir/books/1/toc.txt"
+printf '%s' "$prompt" | grep -q 'toc.txt'
+printf '%s' "$prompt" | grep -q 'images/NNNN.png'
 attempts="$(dirname "$0")/attempts"
 echo attempt >> "$attempts"
 if [ "$(wc -l < "$attempts")" -eq 1 ]; then
@@ -611,6 +616,11 @@ async fn upload_to_plan_ready_retries_and_remaps_split_coverage() {
         let app = TestApp::new().await;
         app.create().await;
         assert_eq!(app.upload(pdf).await.status(), 201);
+        // A reused SQLite ID can have stale files from a longer book.
+        let previous = app.dir.path().join("books/1");
+        fs::create_dir_all(previous.join("images")).unwrap();
+        fs::write(previous.join("images/0004.png"), b"old").unwrap();
+        fs::write(previous.join("toc.txt"), b"old").unwrap();
         // Make the permanent item IDs different from the temporary IDs.
         app.request("PUT", "/api/classes/1/plan", draft(3), 200)
             .await;
@@ -647,6 +657,14 @@ async fn upload_to_plan_ready_retries_and_remaps_split_coverage() {
         let structure: Value =
             serde_json::from_slice(&fs::read(dir.join("book-structure.json")).unwrap()).unwrap();
         assert_eq!(structure, book["structure"]);
+        let images = app.dir.path().join("books/1/images");
+        assert_eq!(fs::read_dir(&images).unwrap().count(), 3);
+        assert!(!previous.join("toc.txt").exists());
+        for n in 1..=3 {
+            let png = fs::read(images.join(format!("{n:04}.png"))).unwrap();
+            assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+            assert!(png.ends_with(b"IEND\xaeB\x60\x82"));
+        }
         assert_eq!(structure.as_array().unwrap().len(), 2);
         assert_eq!(
             fs::read_to_string(app.dir.path().join("attempts"))

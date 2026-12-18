@@ -1,6 +1,13 @@
 # Changelog
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+
+## 2026-12-18 [codex] Phase 3.1 printed contents and page images (PR #8)
+- Added Arabic and English contents parsing before bookmarks and heading heuristics, with continuation pages, wrapped titles, pre-test and test boundaries, and a check for printed page offsets up to three pages.
+- Normalized unambiguous Arabic ligatures and brackets, removed isolated diacritics and excluded damaged titles. Added one 150 DPI PNG per PDF page and supplied the planner with text, images and `toc.txt` when present. No OCR.
+- Tested the local Intermediate 1 maths PDF in temporary storage. Verified 7 chapters and 40 lessons across pages 7–196, plus 196 images. Added synthetic regression tests, documented storage and local checks, and updated the real-book learning.
+- Hand-off for Claude — the planner can verify headings, diagrams and exponents against the staged PNGs.
+
 ## 2026-12-18 [claude] Real book test: Phase 3.1 fixes
 - Ran Phase 3 extraction (PR #6 branch) on the real Intermediate 1 maths book. Text layer is usable, so no OCR (Tesseract tested and rejected). Headings were noisy; the contents page gives the true structure (7 chapters, 40 lessons).
 - BUILD_PLAN: new Phase 3.1 (contents-page parsing, Arabic normalization, page images at ingest) and page images in the Phase 6 context.

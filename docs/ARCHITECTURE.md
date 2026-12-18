@@ -102,9 +102,9 @@ A **chapter_review** item runs: context (whole chapter + approved pages) → `re
 
 ## 4. Book ingest
 1. Store the PDF under `data/books/<class>/`.
-2. Extract text per page (`pdftotext -layout`, poppler) and the PDF outline (bookmarks) when present.
-3. Detect headings (outline first; else font-size and numbering heuristics) into `book-structure.json`: tree of headings with page ranges.
-4. `curriculum-planner` (Claude) turns the structure into a draft `CurriculumPlan`: chapters, parts, items, each item with its page range and a one-line goal.
+2. Extract and normalize per-page text with `pdftotext -layout`. Render each page with `pdftoppm -r 150 -png` to `books/<bookId>/images/NNNN.png` through storage. Images preserve figures and maths missing from the text layer.
+3. Parse the printed contents in the first 12 pages, checking lesson titles within ±3 pages of the printed number. Fall back to bookmarks, then font-size and numbering heuristics. Store the heading tree and inclusive PDF ranges in `book-structure.json` alongside `pages/NNNN.txt` under the PDF key without its extension.
+4. Stage the structure, text, images and available `books/<bookId>/toc.txt` together for `curriculum-planner`. It checks titles against the contents images and proposes a draft `CurriculumPlan` with page references and goals.
 5. The user edits and approves in the UI. Approval freezes a plan version; edits after start apply only to queued items.
 
 ## 5. Scheduling
