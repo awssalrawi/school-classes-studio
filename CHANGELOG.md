@@ -1,6 +1,12 @@
 # Changelog
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+## 2026-12-18 [claude] Real book test: Phase 3.1 fixes
+- Ran Phase 3 extraction (PR #6 branch) on the real Intermediate 1 maths book. Text layer is usable, so no OCR (Tesseract tested and rejected). Headings were noisy; the contents page gives the true structure (7 chapters, 40 lessons).
+- BUILD_PLAN: new Phase 3.1 (contents-page parsing, Arabic normalization, page images at ingest) and page images in the Phase 6 context.
+- Curriculum prompt: use the contents page and page images, sub-sections as videos, pre-tests as warm-up practice.
+- A test plan for the book (134 items: 80 videos, 47 practice, 7 reviews; full coverage) validated against the schemas; kept outside the repo as test output.
+- Hand-off for Codex: Phase 3.1 before Phase 4.
 
 ## 2026-12-18 [codex] Phase 3 book ingest and curriculum planning (PR #6)
 - Extracted per-page UTF-8 text and nested headings with Poppler and lopdf. Added Arabic and English PDF fixtures, heading tests, Poppler setup instructions and CI support for Git LFS and Poppler.

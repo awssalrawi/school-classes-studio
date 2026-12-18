@@ -86,6 +86,16 @@ axum, JSON, `/api` prefix. SSE at `/api/events` streams `{type, classId, itemId,
 
 **Accept:** a sample Arabic PDF and an English PDF (put small fixtures in `crates/school-core/tests/fixtures/`) produce a structure tree and a draft plan; Arabic text comes out in logical order.
 
+## Phase 3.1: Fixes from the real book test (2026-12-18)
+Tested on the real Intermediate 1 maths book (196 pages, InDesign export, text layer present, no PDF outline). Findings and fixes, to land before Phase 4:
+1. **No OCR.** The text layer is usable; Tesseract (ara+eng) was tested and is worse (it garbles exponents and mixed Arabic/number lines). Don't add an OCR step.
+2. **Render page images at ingest.** `pdftoppm -r 150 -png` every page to `data/books/<bookId>/images/NNNN.png` (about 200 KB each). The text layer loses superscripts (10⁶ comes out as `106`) and figures, so agents that write content read the images of their pages (see Phase 6 context).
+3. **Table of contents first.** Heading detection on this book produced 419 headings and 73 roots, mostly noise (diacritic fragments, exercise prompts, decorative-font titles with U+FFFD). Before the heuristic: find the contents pages (`المحتوى`, `الفهرس`, `Contents`, `Table of Contents`) in the first 12 pages, parse lines of title + dotted leader + page number into chapters (`الفصل`/`الوحدة`/`Unit`/`Chapter`) and lessons (`الدرس [x-y]`/`Lesson`), and set page ranges from the next entry. Check the offset between printed and PDF page numbers by finding the lesson title on the expected page (±3). Use the heuristic only if no contents page parses.
+4. **Normalize Arabic** in page text and titles: lam-alef ligatures come out reversed (`األعداد` → `الأعداد`, `اإل` → `الإ`, `اآل` → `الآ`); brackets in Arabic runs come out mirrored or empty (`[]1-1` → `[1-1]`, `)التخمين(` → `(التخمين)`); drop lines that are only diacritics; drop lines with U+FFFD from titles. The plain `لا` ligature also comes out as `ال` (`المعادالت`), which can't be fixed safely by rule; leave it, Claude reads it, and titles from the contents page are checked by the planner.
+5. **Give the planner the contents pages and images**: pass `toc.txt` and the contents page images so it can correct titles.
+
+**Accept:** on a book like this one, the structure has 7 chapters and 40 lessons with correct page ranges, titles have no reversed lam-alef or empty brackets, and `images/` holds one PNG per page.
+
 ## Phase 4: Scheduler and job runner
 - `tokio-cron-scheduler` at `NIGHTLY_AT`. On fire, and on server start if last run was missed: for each `running` class (stable order by `started_at`), first take a pending revision (`changes_requested` with a revision plan), else the lowest-`ord` `queued` item unless the class has `review_backlog_limit` or more items `in_review`; set `active`, run its pipeline. One class at a time. Never two items for one class on the same calendar night (track `last_run_date` per class).
 - Pipeline runner executes stages from `pipeline/<stage>/stage.toml` (`kind = "claude" | "provider" | "engine" | "runner"`, `agent`, `inputs`, `outputs`, `timeoutSec`). Each stage writes to the item work folder, updates `jobs` and emits SSE. Resumable: a re-run skips stages whose outputs exist and validate.
@@ -124,7 +134,7 @@ Stack: Vite, React 19, TypeScript, Tailwind, shadcn/ui, Motion, TanStack Query, 
 
 ## Phase 6: Real generation
 Replace stubs stage by stage. Prompts and agents are **Claude**; executors and wiring are Codex.
-1. `context` (runner): page texts for the item's `bookRefs` + titles and goals of the previous 3 items.
+1. `context` (runner): page texts **and page image paths** for the item's `bookRefs` + titles and goals of the previous 3 items. Agents treat the image as the source of truth for formulas, exponents, figures and tables; the text is for search and quoting.
 2. `script`, `criteria-check`, `route`, `scene-specs`: `claude -p --agent <agent>` with paths; validate outputs against schemas.
 3. `voice`: ElevenLabs TTS per line with `ELEVENLABS_API_KEY` (voice ids from `common/sound/voices/*.json`), then concatenate and measure line timings into `voice/timing.json`.
 4. `build-scenes` + `render`: HyperFrames CLI for html scenes; Blender headless (`$BLENDER_BIN -b -P engines/blender/render_scene.py -- <spec>`) for 3D scenes; aivideo client only if enabled.
