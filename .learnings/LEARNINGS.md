@@ -15,6 +15,12 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-18 Real school PDFs: text layer yes, OCR no, images needed
+- Category / Area / Status: knowledge_gap / curriculum / pending
+- What happened: The Iraqi Intermediate 1 maths book has a text layer but no outline. Poppler text reverses lam-alef, mirrors brackets, scatters diacritics and loses superscripts; heading heuristics found 419 noisy headings. Tesseract ara+eng was worse on maths. The contents page parsed cleanly into 7 chapters and 40 lessons.
+- What to do next time: parse the contents page first, normalize Arabic, and give content agents the page images.
+- Promoted to: BUILD_PLAN Phase 3.1, pipeline/curriculum/prompt.md
+
 ## 2026-12-18 Exercise SQLite upgrades with existing child rows
 - Category / Area / Status: best_practice / backend / resolved
 - What happened: Expanding the item status constraint required rebuilding the table. SQLite retargets dependent foreign keys on rename, so dropping the old parent too early could discard jobs and feedback.

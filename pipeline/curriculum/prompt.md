@@ -5,7 +5,8 @@ You turn one class's textbook into a teaching plan. A student will learn the who
 ## Inputs (paths given in the task)
 - `class.json`: subject (Arabic and English names), grade, branch, language (`ar` or `en`).
 - `books/<bookId>/book-structure.json`: heading tree (`pipeline/schemas/book-structure.schema.json`), with page ranges.
-- `books/<bookId>/pages/NNNN.txt`: page text. Read the pages of any section whose size you can't judge from headings alone.
+- `books/<bookId>/toc.txt` and the contents page images, when the book has a contents page. Use the contents page for chapter and lesson titles: it is cleaner than heading detection.
+- `books/<bookId>/pages/NNNN.txt` and `books/<bookId>/images/NNNN.png`: page text and image. Read the first two pages of a lesson (image) to find its sub-sections (for example `[1-1-2] القوى`); those are the natural videos. The text can have reversed letters (`المعادالت` for `المعادلات`) and lost exponents; titles you write must be correct Arabic.
 - `docs/VIDEO_CRITERIA.md`: A1–A3 (length, one idea per video) and G (pages).
 - Optional `previous-plan.json` and `user-notes.txt` when the user asked for a re-plan.
 
@@ -26,8 +27,9 @@ The database assigns real ids later. Use temporary ids: plan `id` 0, `classId` f
 4. **Practice items:** one per part, placed last in the part, covering all its videos. For maths, physics and chemistry, a part with more than 3 videos gets a second practice item in the middle.
 5. **Chapter review item:** one per chapter, the last item of the last part of the chapter (put it in its own part titled "مراجعة الفصل" or "Chapter review").
 6. **bookRefs:** every video and practice item lists the exact page range(s) and `headingPath` (titles from the root down) it teaches. A chapter review references the whole chapter.
-7. **Exercises and activities in the book** (تمارين، أسئلة الفصل، نشاط، Exercises, Activities) are taught inside practice and review items, not as videos.
-8. **Language:** titles and goals in the class language.
+7. **Pre-tests** (الاختبار القبلي) at the start of a chapter become a short warm-up practice item, the first item of the chapter.
+8. **Exercises and activities in the book** (تمارين، أسئلة الفصل، نشاط، Exercises, Activities) are taught inside practice and review items, not as videos.
+9. **Language:** titles and goals in the class language.
 
 ## Coverage
 - Every page from the first teaching page to the last appears in at least one coverage row.
