@@ -24,6 +24,7 @@ school-classes-studio/
 ├── engines/
 │   ├── hyperframes/                # 2D HTML/GSAP scenes and all text overlays (default route)
 │   ├── blender/                    # 3D science scenes (Python run inside Blender)
+│   ├── pages/                      # lesson/practice/review page templates (HTML+CSS+JS, minijinja)
 │   └── aivideo/                    # optional Higgsfield / MiniMax clips (off until chosen)
 ├── common/                         # shared by every video
 │   ├── brand/                      # brand.json (blue palette), fonts/, logo
@@ -45,10 +46,18 @@ Grade (1–6; stage intermediate|preparatory; number 1–3)
          └─ CurriculumPlan (versioned; draft → approved)
              └─ Chapter
                  └─ Part (a sub-subject)
-                     └─ Item (video | practice), ordered
+                     └─ Item (video | practice | chapter_review), ordered
+                         └─ ItemVersion (v1, v2, … one per generation)
+                             └─ Review (approve | request_changes, notes)
 ```
 - **Item** keeps: `kind`, `title`, `bookRefs` (book id + page range + heading path), `order`, `status`, `scheduledFor`, `outputs`, `attempts`, `criteriaVersion`.
-- **Item status:** `queued` → `active` → `done`, or `failed` (retried next night) or `needs_review` (auto-QA failed twice). Only one item per class is `active` at a time.
+- **Item status:** `queued` → `active` → `in_review` → `done` (user approved).
+  - `in_review` → `changes_requested` (user wrote notes) → `active` (revision runs) → `in_review` again.
+  - `failed`: a stage failed twice; retried at the front next night.
+  - `needs_review` is retired: an item that fails auto-QA twice still goes to `in_review`, with `qaWarnings` shown to the user.
+  - Only one item per class is `active` at a time.
+- **ItemVersion** keeps: `version`, `outputs` (storage keys: video, lesson page, …), `criteriaVersion`, `qa` summary, `createdAt`, `reason` (`first` | `revision` | `retry`). The item points to its current version; old versions stay for comparison.
+- **Review** keeps: `versionId`, `decision`, `notes[]` (each: text, optional `atSec` in the video or `section` id in a page, `applyToAll` flag), `createdAt`.
 - **Class status:** `draft` (no approved plan) → `ready` (plan approved) → `running` (started) ⇄ `paused` → `complete`.
 
 ## 3. Pipeline for one item
@@ -68,7 +77,28 @@ Every stage writes its files into the item's work folder `data/outputs/<grade>/<
 | 10 | QA | claude (`criteria-reviewer`) + ffprobe | `qa.json` (duration ≤ 240 s, audio levels, contact sheet check) |
 | 11 | publish | runner | moves final files to storage, marks the item `done` |
 
-A **practice** item runs: context → `practice-writer` → criteria check → render to `practice.md` and `practice.pdf` → publish.
+Stage 11 marks the item `in_review`, not `done`. A **video** item also runs the **lesson page** stages after QA (same night): `lesson-page-writer` → `lesson.page.json` → criteria check → render `lesson.html`.
+
+A **practice** item runs: context (+ the part's approved scripts) → `practice-writer` → `practice.page.json` → criteria check → render `practice.html` → publish to review.
+A **chapter_review** item runs: context (whole chapter + approved pages) → `review-writer` → `review.page.json` → criteria check → render `review.html` → publish to review.
+
+### 3a. Pages (HTML attachments)
+- Claude writes **structured JSON** (`*.page.json`, schema in `pipeline/schemas/`), never raw HTML. Blocks: `heading`, `paragraph`, `keyTerms`, `rule` (formula/law, LaTeX allowed), `figure` (SVG drawn by Claude or a frame from the video), `workedExample` (steps), `commonMistake`, `summary`, `question` (mcq | fill | short | problem; answer; worked solution; book page), `videoEmbed`, `callout`.
+- The runner renders it with templates in `engines/pages/` (minijinja) into **one self-contained HTML file**: inline CSS and JS, fonts embedded, KaTeX inlined for math, `dir="rtl"` for Arabic. Works offline, prints cleanly (print CSS), mobile-friendly.
+- Interactivity is small and inline: MCQ instant check, "show solution" toggles, self-check reveal, progress saved in `localStorage`.
+- Same template set for every subject; colours from `common/brand/brand.json` plus the subject accent.
+
+### 3b. Review loop
+1. Publish puts the version in the **Review inbox** (SSE `review_ready`).
+2. **Approve** → item `done`; its files become the published outputs.
+3. **Request changes** → item `changes_requested`; the notes are saved on a Review.
+4. `feedback-triage` (Claude) reads the notes and the version's stage files and writes `revision-plan.json`: which stages to re-run (e.g. script + voice + render, or visuals only, or page only) and, for notes with `applyToAll`, a proposed criteria change.
+5. The revision runs as a new ItemVersion, resuming from the first stage that must change, at the **next nightly slot of that class, before any new item**, or at once if the user presses "Regenerate now".
+6. Proposed criteria changes wait on the Criteria page. Accept writes `docs/VIDEO_CRITERIA.md` (new rule id, version bump, feedback log line); later items use the new version.
+7. Backlog guard: if a class has **5 or more** items waiting in review, the nightly run skips new items for that class (revisions still run) and the dashboard says why. The limit is a setting.
+
+### 3c. Coverage
+`curriculum-planner` also writes `coverage.json`: every heading and page range of the book mapped to the items that teach it. The plan editor shows uncovered pages in red, and approval is blocked until coverage is 100 % or the user marks a range as "skip" (e.g. the index or answer key).
 
 ## 4. Book ingest
 1. Store the PDF under `data/books/<class>/`.
@@ -81,7 +111,8 @@ A **practice** item runs: context → `practice-writer` → criteria check → r
 - `school-server` runs a scheduler (tokio-cron) at `NIGHTLY_AT` (default 23:00, Mac local time). For each `running` class it takes the first `queued` item and runs its pipeline. Classes run one after another (render is the bottleneck), in a stable order.
 - A missed night (Mac asleep or off) runs on next start; it never makes two items for one class in one night.
 - macOS: a `launchd` agent keeps the server running; `pmset repeat wakeorpoweron MTWRFSU 22:55:00` wakes the Mac. Setup steps live in README.
-- Manual controls: run next item now, pause/resume class, retry failed item.
+- Each night, per running class: a pending revision first; otherwise the next `queued` item (unless the review backlog guard is hit).
+- Manual controls: run next item now, regenerate a revision now, pause/resume class, retry failed item.
 
 ## 6. Storage
 `Storage` trait in `school-core` with `put`, `get`, `url`, `list`, `delete`. `LocalStorage` (under `STORAGE_ROOT`) now; `S3Storage` later, chosen by `STORAGE_BACKEND`. The DB stores storage keys, never absolute paths.
@@ -91,3 +122,4 @@ A **practice** item runs: context → `practice-writer` → criteria check → r
 - AI stages: headless Claude Code (`claude -p --agent <name>`) on the owner's subscription, run from the project root so `.claude/agents` and skills load.
 - UI (English only): Vite, React 19, TypeScript, Tailwind, shadcn/ui, Motion (Framer Motion), TanStack Query, React Router, lucide-react. Live updates over SSE.
 - Video: HyperFrames (2D), Blender (3D), ffmpeg (assembly). Python only inside Blender.
+- Pages: minijinja templates, KaTeX (inlined), embedded fonts; optional PDF export through headless Chrome.

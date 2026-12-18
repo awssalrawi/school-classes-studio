@@ -8,6 +8,15 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 - Added upgrade and HTTP integration tests, documented API usage in README and recorded the migration lesson in `.learnings/`.
 - Hand-off for Claude: use `pipeline/schemas/page.schema.json` for the page writers and `coverage.schema.json` for each coverage range.
 
+## 2026-12-18 [claude] Review loop and HTML lesson pages (plan update)
+- The user asked to review every video before it counts as done, ask for enhancements, and get clean styled HTML attachments so a student can learn the subject end to end with nothing else.
+- PROJECT: new flow steps (review, change requests, notes that raise the standard) and the three page types (lesson, practice, chapter review).
+- ARCHITECTURE: statuses `in_review` and `changes_requested`, item versions, reviews, §3a pages (Claude writes JSON blocks, `engines/pages/` templates render one self-contained HTML file), §3b review loop with revision priority and a backlog guard, §3c book coverage.
+- VIDEO_CRITERIA v2: §G rewritten for pages, new §R for review, H3 changed.
+- BUILD_PLAN: new Phase 2a (schema update) before the API; review, coverage and revision endpoints; scheduler, UI and generation phases updated.
+- Agents: new lesson-page-writer, review-writer, feedback-triage; practice-writer now writes page JSON; curriculum-planner writes coverage.
+- Hand-off for Codex: start Phase 2 with 2a.
+
 ## 2026-12-18 [codex] Phase 1 core domain, database and storage (PR #2)
 - Added the school, curriculum, job and feedback types in `school-core` and generated 22 JSON schemas and the web TypeScript declarations from them.
 - Added embedded SQLite migrations for the school tables, six bilingual grades and nine branches. Included a local migration command and tests for reopening the database and enforcing item constraints.
