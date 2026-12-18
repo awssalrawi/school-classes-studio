@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 struct TestApp {
+    studio: Studio,
     api: Router,
     db: sqlx::SqlitePool,
     dir: tempfile::TempDir,
@@ -29,8 +30,14 @@ impl TestApp {
         let storage = LocalStorage::new(dir.path()).unwrap();
         let criteria = dir.path().join("criteria.md");
         fs::copy(root.join("docs/VIDEO_CRITERIA.md"), &criteria).unwrap();
-        let api = Studio::new(db.clone(), storage, criteria).router();
-        Self { api, db, dir }
+        let studio = Studio::new(db.clone(), storage, criteria);
+        let api = studio.clone().router();
+        Self {
+            studio,
+            api,
+            db,
+            dir,
+        }
     }
 
     async fn send(&self, request: Request<Body>) -> Response {
@@ -484,4 +491,244 @@ async fn settings_reject_bad_times_and_read_only_fields_without_partial_writes()
     app.request("PUT", "/api/settings", json!({"storageBackend":"s3"}), 422)
         .await;
     assert_eq!(app.get("/api/settings").await, before);
+}
+
+const ARABIC: &[u8] = include_bytes!("../../school-core/tests/fixtures/arabic.pdf");
+const ENGLISH: &[u8] = include_bytes!("../../school-core/tests/fixtures/english.pdf");
+
+impl TestApp {
+    async fn ingest(&self, executable: std::path::PathBuf, seconds: u64) -> String {
+        let mut events = self
+            .send(Request::get("/api/events").body(Body::empty()).unwrap())
+            .await
+            .into_body();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .unwrap();
+        let worker = self.studio.start_ingest(root, executable);
+        let event = tokio::time::timeout(Duration::from_secs(seconds), async {
+            loop {
+                let bytes = events.frame().await.unwrap().unwrap().into_data().unwrap();
+                let text = std::str::from_utf8(&bytes).unwrap();
+                let Some(data) = text.strip_prefix("data: ") else {
+                    continue;
+                };
+                let event: Value = serde_json::from_str(data.trim()).unwrap();
+                assert_eq!(event["classId"], 1);
+                if event["type"] != "progress" {
+                    break event["type"].as_str().unwrap().to_owned();
+                }
+            }
+        })
+        .await
+        .unwrap();
+        worker.abort();
+        event
+    }
+}
+
+#[tokio::test]
+#[ignore = "uses signed-in Claude Code with the two synthetic PDFs"]
+async fn live_planner() {
+    for (language, pdf) in [("ar", ARABIC), ("en", ENGLISH)] {
+        let app = TestApp::new().await;
+        app.request("POST","/api/classes",json!({
+            "branchId":1,"subjectNameAr":"القراءة","subjectNameEn":"Reading","language":language,"color":"#2563eb"
+        }),201).await;
+        assert_eq!(app.upload(pdf).await.status(), 201);
+        assert_eq!(app.ingest("claude".into(), 1850).await, "plan_ready");
+        let draft = app.get("/api/classes/1/plan").await;
+        assert_eq!(draft["status"], "draft");
+        assert_eq!(draft["chapters"].as_array().unwrap().len(), 2);
+        assert_eq!(app.get("/api/classes/1/coverage").await["complete"], true);
+        println!("Verified {language} draft and coverage");
+    }
+}
+
+// A deterministic CLI double for CI. It checks the actual arguments and
+// staged inputs and records attempts outside the disposable planner folder.
+#[cfg(unix)]
+fn planner_double(app: &TestApp, invalid: bool) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let path = app.dir.path().join("planner");
+    let mut plan = draft(3);
+    let chapter = &mut plan["chapters"][0];
+    chapter["id"] = 1.into();
+    chapter["order"] = 0.into();
+    let part = &mut chapter["parts"][0];
+    part["id"] = 1.into();
+    part["order"] = 0.into();
+    for (i, item) in part["items"].as_array_mut().unwrap().iter_mut().enumerate() {
+        item["id"] = (i + 1).into();
+        item["order"] = i.into();
+        item["status"] = "queued".into();
+        item["outputs"] = json!([]);
+        item["attempts"] = 0.into();
+        item["bookRefs"][0]["pageStart"] = 2.into();
+    }
+    let plan = json!({"id":0,"classId":1,"version":1,"status":"draft","createdAt":"2026-12-18T12:00:00Z",
+        "chapters":plan["chapters"], "skippedRanges":[{"bookId":1,"pageStart":1,"pageEnd":1}]});
+    let coverage = json!([
+        {"planId":0,"bookId":1,"pageStart":1,"pageEnd":1,"headingPath":["Cover"],"itemIds":[],"skipped":true},
+        {"planId":0,"bookId":1,"pageStart":2,"pageEnd":2,"headingPath":["First"],"itemIds":[1,3],"skipped":false},
+        {"planId":0,"bookId":1,"pageStart":3,"pageEnd":3,"headingPath":["Second"],"itemIds":[2,if invalid {999} else {3}],"skipped":false}
+    ]);
+    let script = format!(
+        r#"#!/bin/sh
+set -eu
+test "$1 $2 $3" = "-p --agent curriculum-planner"
+for prompt do :; done
+dir=$(printf '%s\n' "$prompt" | sed -n '1s|.*Read \(data/work/ingest-[^/]*\)/class.json.*|\1|p')
+test -n "$dir"
+grep -q '"classId": 1' "$dir/class.json"
+test -s "$dir/books/1/book-structure.json"
+test -s "$dir/books/1/pages/0003.txt"
+attempts="$(dirname "$0")/attempts"
+echo attempt >> "$attempts"
+if [ "$(wc -l < "$attempts")" -eq 1 ]; then
+    echo '{{' > "$dir/plan.json"
+    exit 0
+fi
+printf '%s' "$prompt" | grep -q 'Validation error: Invalid JSON in plan.json'
+test ! -e "$dir/plan.json"
+echo '{plan}' > "$dir/plan.json"
+echo '{coverage}' > "$dir/coverage.json"
+"#
+    );
+    fs::write(&path, script).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+    path
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn upload_to_plan_ready_retries_and_remaps_split_coverage() {
+    for (pdf, text) in [
+        (ARABIC, "قرأت مريم الكتاب مع سامي."),
+        (ENGLISH, "Maya opened the book and read with Sami."),
+    ] {
+        let app = TestApp::new().await;
+        app.create().await;
+        assert_eq!(app.upload(pdf).await.status(), 201);
+        // Make the permanent item IDs different from the temporary IDs.
+        app.request("PUT", "/api/classes/1/plan", draft(3), 200)
+            .await;
+        assert_eq!(
+            app.ingest(planner_double(&app, false), 20).await,
+            "plan_ready"
+        );
+        let draft = app.get("/api/classes/1/plan").await;
+        assert_eq!(draft["status"], "draft");
+        assert_eq!(draft["version"], 2);
+        assert_eq!(draft["skippedRanges"][0]["pageEnd"], 1);
+        let items = &draft["chapters"][0]["parts"][0]["items"];
+        assert_eq!(items[0]["id"], 4);
+        let report = app.get("/api/classes/1/coverage").await;
+        assert_eq!(report["complete"], true);
+        let rows = &report["coverage"];
+        assert_eq!(rows[0]["headingPath"], json!(["Cover"]));
+        assert_eq!(rows[1]["planId"], draft["id"]);
+        assert_eq!(rows[1]["itemIds"], json!([4, 6]));
+        assert_eq!(rows[2]["itemIds"], json!([5, 6]));
+        assert_eq!(rows[2]["headingPath"], json!(["Second"]));
+        let book = &app.get("/api/classes/1/books").await[0];
+        assert_eq!(book["ingestStatus"], "done");
+        let dir = app
+            .dir
+            .path()
+            .join(book["storageKey"].as_str().unwrap())
+            .with_extension("");
+        assert!(
+            fs::read_to_string(dir.join("pages/0002.txt"))
+                .unwrap()
+                .contains(text)
+        );
+        let structure: Value =
+            serde_json::from_slice(&fs::read(dir.join("book-structure.json")).unwrap()).unwrap();
+        assert_eq!(structure, book["structure"]);
+        assert_eq!(structure.as_array().unwrap().len(), 2);
+        assert_eq!(
+            fs::read_to_string(app.dir.path().join("attempts"))
+                .unwrap()
+                .lines()
+                .count(),
+            2
+        );
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn invalid_retry_leaves_no_draft_or_coverage() {
+    let app = TestApp::new().await;
+    app.create().await;
+    assert_eq!(app.upload(ENGLISH).await.status(), 201);
+    assert_eq!(
+        app.ingest(planner_double(&app, true), 20).await,
+        "ingest_failed"
+    );
+    app.request("GET", "/api/classes/1/plan", Value::Null, 404)
+        .await;
+    assert_eq!(
+        app.get("/api/classes/1/books").await[0]["ingestStatus"],
+        "failed"
+    );
+    assert_eq!(
+        fs::read_to_string(app.dir.path().join("attempts"))
+            .unwrap()
+            .lines()
+            .count(),
+        2
+    );
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM coverage")
+        .fetch_one(&app.db)
+        .await
+        .unwrap();
+    assert_eq!(count, 0);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn interrupted_job_recovers_and_a_failed_coverage_insert_rolls_back_the_tree() {
+    let app = TestApp::new().await;
+    app.create().await;
+    assert_eq!(app.upload(ENGLISH).await.status(), 201);
+    sqlx::query("UPDATE ingest_jobs SET status='active'")
+        .execute(&app.db)
+        .await
+        .unwrap();
+    sqlx::query(
+        "CREATE TRIGGER reject_coverage BEFORE INSERT ON coverage
+        WHEN new.page_start=3 BEGIN SELECT RAISE(ABORT, 'test failure'); END",
+    )
+    .execute(&app.db)
+    .await
+    .unwrap();
+    assert_eq!(
+        app.ingest(planner_double(&app, false), 20).await,
+        "ingest_failed"
+    );
+    let count:i64=sqlx::query_scalar("SELECT (SELECT count(*) FROM plans)+(SELECT count(*) FROM items)+(SELECT count(*) FROM coverage)").fetch_one(&app.db).await.unwrap();
+    assert_eq!(count, 0);
+    assert_eq!(
+        app.get("/api/classes/1/books").await[0]["ingestStatus"],
+        "failed"
+    );
+    assert!(app.dir.path().join("attempts").is_file());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn empty_pages_fail_before_invoking_the_planner() {
+    let app = TestApp::new().await;
+    app.create().await;
+    assert_eq!(app.upload(&pdf()).await.status(), 201);
+    assert_eq!(
+        app.ingest(planner_double(&app, false), 20).await,
+        "ingest_failed"
+    );
+    assert!(!app.dir.path().join("attempts").exists());
+    app.request("GET", "/api/classes/1/plan", Value::Null, 404)
+        .await;
 }

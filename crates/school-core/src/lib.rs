@@ -2,5 +2,6 @@
 
 pub mod db;
 pub mod domain;
+pub mod ingest;
 pub mod pages;
 pub mod storage;

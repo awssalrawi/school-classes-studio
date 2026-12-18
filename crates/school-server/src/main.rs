@@ -29,6 +29,7 @@ async fn serve(port: u16) -> io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     let pool = db::open("data/school.db").await.map_err(io::Error::other)?;
     let studio = Studio::new(pool, LocalStorage::from_env()?, "docs/VIDEO_CRITERIA.md");
+    studio.start_ingest(env::current_dir()?, "claude".into());
     let app = studio.router().fallback_service(ServeDir::new(WEB_ROOT));
     println!(
         "School Classes Studio is listening at http://{}",

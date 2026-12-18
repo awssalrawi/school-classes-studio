@@ -14,3 +14,8 @@ Entry format:
 - What to do next time:
 - Promoted to: (file and rule id, when promoted)
 ```
+
+## 2026-12-18 Headless curriculum planner returned no files
+- Category / Area / Status: knowledge_gap / backend / resolved
+- What happened: The CLI exited successfully with Write permissions alone but neither output file appeared. The planner succeeded with Edit and Write rules scoped to the two output paths.
+- What to do next time: Verify actual file creation with a live fixture and validate both files independently of the CLI exit code. Keep the allowed paths specific to each job.

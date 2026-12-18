@@ -1,6 +1,13 @@
 # Changelog
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+
+## 2026-12-18 [codex] Phase 3 book ingest and curriculum planning (PR #6)
+- Extracted per-page UTF-8 text and nested headings with Poppler and lopdf. Added Arabic and English PDF fixtures, heading tests, Poppler setup instructions and CI support for Git LFS and Poppler.
+- Connected uploaded books to the curriculum-planner agent. Validated both output files, retried invalid output once, remapped temporary item IDs and saved versioned drafts with coverage before emitting `plan_ready`.
+- Added tests for the planner contract, live SSE delivery, failed jobs, restart recovery and rollback. Recorded Arabic text normalization and headless file permissions in `.learnings/`.
+- Hand-off for Claude — changes to the planner prompt can be checked against both synthetic books with the optional `live_planner` test in README.
+
 ## 2026-12-18 [claude] Curriculum planner prompt
 - Added `pipeline/curriculum/prompt.md`: how the book becomes chapters, parts, videos (one idea, 2.5–4 min), practice per part, a chapter review per chapter, and full page coverage with allowed skips.
 - Added examples `pipeline/curriculum/examples/physics-prep2-ch1.{plan,coverage}.json`, both validated against the Phase 2 schemas.
