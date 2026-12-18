@@ -68,7 +68,10 @@ impl Studio {
                     .post(classes::upload)
                     .layer(DefaultBodyLimit::max(128 * 1024 * 1024)),
             )
-            .route("/classes/{id}/plan", get(plans::get).put(plans::save))
+            .route(
+                "/classes/{id}/plan",
+                get(plans::get).put(plans::save).patch(plans::edit_queue),
+            )
             .route("/classes/{id}/coverage", get(plans::coverage))
             .route("/classes/{id}/plan/approve", post(plans::approve))
             .route("/classes/{id}/start", post(plans::start))

@@ -775,3 +775,29 @@ async fn empty_pages_fail_before_invoking_the_planner() {
 
 #[path = "api/nightly.rs"]
 mod nightly;
+
+#[tokio::test]
+async fn queued_edits_preserve_coverage_schedule_and_started_items() {
+    let app = TestApp::new().await;
+    app.ready().await;
+    let uri = "/api/classes/1/plan";
+    let coverage = app.get("/api/classes/1/coverage").await;
+    let plan = app.get(uri).await;
+    let mut edits = plan["chapters"][0]["parts"][0]["items"].clone();
+    let date = edits[0]["scheduledFor"].clone();
+    edits.as_array_mut().unwrap().swap(0, 1);
+    edits[0]["title"] = json!("Updated");
+    let saved = app.request("PATCH", uri, edits.clone(), 200).await;
+    let first = &saved["chapters"][0]["parts"][0]["items"][0];
+    assert_eq!(first["scheduledFor"], date);
+    assert_eq!(first["title"], "Updated");
+    assert_eq!(first["id"], edits[0]["id"]);
+    assert_eq!(app.get("/api/classes/1/coverage").await, coverage);
+    app.post("/api/classes/1/run-next").await;
+    edits[0]["title"] = json!("Too late");
+    app.request("PATCH", uri, edits, 409).await;
+    assert_eq!(
+        app.get(uri).await["chapters"][0]["parts"][0]["items"][0]["title"],
+        "Updated"
+    );
+}

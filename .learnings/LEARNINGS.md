@@ -15,6 +15,11 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-19 Test review timing independently of generated media
+- Category / Area / Status: best_practice / frontend / resolved
+- What happened: Stub MP4, JPEG and VTT files contain text. A native player cannot supply a playback position from them.
+- What to do next time: Use the explicit stub warning to show a labeled time selector. Verify that timed and section notes survive a revision through the versions API. Exercise native playback separately once real media is available.
+
 ## 2026-12-18 Recover the same version after a nightly interruption
 - Category / Area / Status: best_practice / backend / resolved
 - What happened: A server can stop after a stage writes files and before publication. The local date alone cannot distinguish an interrupted run from a finished one.

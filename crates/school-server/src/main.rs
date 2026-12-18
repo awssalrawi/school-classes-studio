@@ -3,7 +3,7 @@ use std::{env, io, path::Path};
 use school_core::{db, storage::LocalStorage};
 use school_server::Studio;
 use tokio::net::TcpListener;
-use tower_http::services::ServeDir;
+use tower_http::services::{ServeDir, ServeFile};
 
 const WEB_ROOT: &str = "apps/web/dist";
 
@@ -52,7 +52,18 @@ async fn serve(port: u16) -> io::Result<()> {
     }
     let _scheduler = studio.start_scheduler().await.map_err(io::Error::other)?;
     studio.start_ingest(env::current_dir()?, "claude".into());
-    let app = studio.router().fallback_service(ServeDir::new(WEB_ROOT));
+    let mut app = studio.router();
+    for path in [
+        "/school",
+        "/review",
+        "/criteria",
+        "/settings",
+        "/classes/{id}",
+        "/items/{id}",
+    ] {
+        app = app.route_service(path, ServeFile::new(Path::new(WEB_ROOT).join("index.html")));
+    }
+    let app = app.fallback_service(ServeDir::new(WEB_ROOT));
     println!(
         "School Classes Studio is listening at http://{}",
         listener.local_addr()?
