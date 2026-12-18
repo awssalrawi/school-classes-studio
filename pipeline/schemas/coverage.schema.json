@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Coverage",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "headingPath": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "itemIds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "format": "uint32",
+        "minimum": 0
+      }
+    },
+    "pageEnd": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "pageStart": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "planId": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "skipped": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "planId",
+    "bookId",
+    "pageStart",
+    "pageEnd",
+    "headingPath",
+    "itemIds",
+    "skipped"
+  ]
+}

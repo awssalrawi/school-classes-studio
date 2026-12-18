@@ -10,7 +10,7 @@ Turns school textbooks into short lesson videos (≤ 4 min) and practice files f
 
 ## Run locally
 
-The Rust server serves an English placeholder page. No provider keys or media tools are needed yet.
+The Rust server provides the local API and an English placeholder page. No provider keys or media tools are needed for Phase 2.
 
 Use stable Rust with Cargo, rustfmt and Clippy, Node.js 24, pnpm 11.5.2 and Git LFS. From the repository root on a Mac, run
 
@@ -22,17 +22,31 @@ pnpm install --frozen-lockfile
 ./start.sh
 ```
 
-Open [School Classes Studio](http://127.0.0.1:4600). The launcher builds the web app, then the server reads `.env.local` and serves only `apps/web/dist` on the loopback interface. Set `SERVER_PORT` in `.env.local` or override it for one run with `SERVER_PORT=4700 ./start.sh`. Press Ctrl+C to stop.
+Open [School Classes Studio](http://127.0.0.1:4600). The launcher builds the web app, then the server reads `.env.local`, migrates SQLite and serves the app, API and media on the loopback interface. Set `SERVER_PORT` in `.env.local` or override it for one run with `SERVER_PORT=4700 ./start.sh`. Press Ctrl+C to stop.
 
 Keep secrets in `.env.local`. Never commit it or `.env`.
 
-## Core data (Phase 1)
+## Phase 2 API
 
-Run `cargo run --locked -p school-core --example migrate` from the repository root to create or update `data/school.db`. This applies the embedded migrations and prints the counts of grades and branches. Running it again preserves existing data. The placeholder server still runs independently of the database.
+Use `GET /api/school` to find a branch. The complete integration examples are in [api.rs](crates/school-server/tests/api.rs). Run them with `cargo test -p school-server --test api`. Tests use temporary storage, databases and copies of the criteria file under `data/work/`.
 
-`school_core::db::open(path)` applies the same migrations before returning a SQLite pool. `LocalStorage::from_env()` reads `STORAGE_ROOT` from the process environment, defaulting to `data/`. Store relative keys such as `outputs/g5/scientific/physics/ch01/p03/item-0007/video.mp4`. The database and `work/` are reserved. Local URLs use the future `/media/` route. The `s3` feature currently returns an unsupported-operation error.
+1. Create a class with `POST /api/classes` and upload a PDF in multipart field `file` to `POST /api/classes/{id}/books` (128 MiB request limit). The server reads the page count and queues ingest. Text extraction and automatic plans arrive in Phase 3.
+2. Send the full draft tree to `PUT /api/classes/{id}/plan`. Each save creates a snapshot with server-assigned IDs. Use `chapters[].parts[].items[]`, with a title on each node and `kind`, `goal` and `bookRefs` on items. Each reference has `bookId`, inclusive `pageStart` and `pageEnd`, and an array of headings in `headingPath`. Supply `order` or use array order.
+3. Inspect `GET /api/classes/{id}/coverage`. Map gaps to items or include intentional omissions in the draft's `skippedRanges` array using `bookId`, `pageStart` and `pageEnd`. POST to `/api/classes/{id}/plan/approve` to freeze the latest complete draft, then `/api/classes/{id}/start` to assign one local date per night.
+4. POST to `/api/classes/{id}/run-next` to create a stub version. Open `GET /api/reviews/inbox`. Manual runs and revisions create versioned JSON receipts. No real content or nightly job runs in this phase.
+5. Use `POST /api/items/{id}/request-changes` with `{"notes":[{"text":"Adjust timing","atSec":12.5,"applyToAll":true}]}`. A note can use a page `section` instead of a time. POST to `/api/items/{id}/regenerate-now`, compare `GET /api/items/{id}/versions`, then POST to `/api/items/{id}/approve`. Both decisions accept an optional `versionId` to guard against stale reviews. Only approval publishes the version's outputs.
 
-After editing `crates/school-core/src/domain.rs`, run `cargo run --locked -p school-core --example export_types`. Commit the generated JSON schemas in `pipeline/schemas/` and TypeScript declarations in `apps/web/src/types/generated/` together. CI regenerates them to check for changes.
+The stub uses the original text of each global note as an editable proposal. Accepting a proposal via `POST /api/criteria/proposals/{id}` updates the local `docs/VIDEO_CRITERIA.md` with a rule, version bump and feedback entry. This does not commit the file. Rejection leaves the document unchanged.
+
+Watch `curl -N http://127.0.0.1:4600/api/events` for JSON events. `GET /api/activity` returns active items and the latest 50 events since server start. `PUT /api/settings` accepts `nightlyAt` and `reviewBacklogLimit`. Provider availability and storage backend are read-only. Deleting a non-running class removes its database records and leaves files on disk.
+
+## Core data
+
+Run `cargo run --locked -p school-core --example migrate` from the repository root to create or update `data/school.db` without starting the server. This applies the embedded migrations and prints the counts of grades and branches. Running it again preserves existing data.
+
+`school_core::db::open(path)` applies the same migrations before returning a SQLite pool. `LocalStorage::from_env()` reads `STORAGE_ROOT` from the process environment, defaulting to `data/`. Store relative keys such as `outputs/g5/scientific/physics/ch01/p03/item-0007/video.mp4`. The database and `work/` are reserved. The `/media/` route streams objects under `books/` and `outputs/` and supports single byte ranges. The `s3` feature currently returns an unsupported-operation error.
+
+After editing `domain.rs` or `pages.rs` in `crates/school-core/src/`, run `cargo run --locked -p school-core --example export_types`. Commit the generated JSON schemas in `pipeline/schemas/` and TypeScript declarations in `apps/web/src/types/generated/` together. CI regenerates them to check for changes.
 
 ## Local checks
 

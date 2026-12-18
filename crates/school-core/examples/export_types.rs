@@ -3,7 +3,7 @@ use std::{error::Error, fs, path::Path};
 
 use heck::ToKebabCase;
 use schemars::{JsonSchema, schema_for};
-use school_core::domain::*;
+use school_core::{domain::*, pages::*};
 use ts_rs::{Config, TS};
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -46,7 +46,24 @@ fn main() -> Result<(), Box<dyn Error>> {
         JobStatus,
         StageProgress,
         Job,
-        Feedback,
+        VersionReason,
+        QaSummary,
+        ItemVersion,
+        ReviewDecision,
+        ReviewNoteInput,
+        ReviewNote,
+        Review,
+        ProposalStatus,
+        CriteriaProposal,
+        Coverage,
+        PageRange,
+        CoverageReport,
+        PageKind,
+        Term,
+        QuestionKind,
+        FigureSource,
+        PageBlock,
+        Page,
     );
     fs::write(bindings.join("index.ts"), types)?;
     Ok(())

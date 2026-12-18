@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Term",
+  "type": "object",
+  "properties": {
+    "definition": {
+      "type": "string"
+    },
+    "term": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "term",
+    "definition"
+  ]
+}

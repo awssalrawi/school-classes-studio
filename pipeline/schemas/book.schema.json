@@ -13,6 +13,9 @@
       "format": "uint32",
       "minimum": 0
     },
+    "ingestStatus": {
+      "$ref": "#/$defs/JobStatus"
+    },
     "pages": {
       "type": [
         "integer",
@@ -42,6 +45,7 @@
     }
   },
   "required": [
+    "ingestStatus",
     "id",
     "classId",
     "title",
@@ -90,6 +94,15 @@
         "pageStart",
         "pageEnd",
         "children"
+      ]
+    },
+    "JobStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "active",
+        "done",
+        "failed"
       ]
     }
   }

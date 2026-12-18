@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FigureSource",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "svg": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "svg"
+        }
+      },
+      "required": [
+        "type",
+        "svg"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "atSec": {
+          "type": "number",
+          "format": "double"
+        },
+        "type": {
+          "type": "string",
+          "const": "frame"
+        }
+      },
+      "required": [
+        "type",
+        "atSec"
+      ]
+    }
+  ]
+}

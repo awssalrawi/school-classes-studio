@@ -92,6 +92,14 @@
             }
           ]
         },
+        "currentVersionId": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
         "error": {
           "type": [
             "string",
@@ -161,7 +169,8 @@
       "type": "string",
       "enum": [
         "video",
-        "practice"
+        "practice",
+        "chapter_review"
       ]
     },
     "ItemStatus": {
@@ -171,7 +180,8 @@
         "active",
         "done",
         "failed",
-        "needs_review"
+        "in_review",
+        "changes_requested"
       ]
     }
   }

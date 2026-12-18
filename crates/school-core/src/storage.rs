@@ -96,6 +96,16 @@ impl LocalStorage {
         })
     }
 
+    /// Open a validated object without loading the entire file into memory.
+    pub fn open_file(&self, key: &str) -> io::Result<fs::File> {
+        self.check_key(key)?;
+        let file = self.root.open(key)?;
+        if !file.metadata()?.is_file() {
+            return Err(invalid_key());
+        }
+        Ok(file.into_std())
+    }
+
     // Reject aliases to private files inside the root too. Dir confines filesystem access.
     fn check_key(&self, key: &str) -> io::Result<()> {
         validate(key)?;

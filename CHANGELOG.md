@@ -1,6 +1,12 @@
 # Changelog
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+## 2026-12-18 [codex] Phase 2 review, pages, API and live events (PR #4)
+- Added migration 0003 for versions, reviews, pinned notes, proposals, coverage, book ingest jobs and the review backlog setting. Preserved Phase 1 data and regenerated JSON schemas and TypeScript declarations, including structured page blocks.
+- Connected the local server to SQLite and storage. Added the school and class routes, PDF uploads and page counts, versioned plans, coverage checks, scheduling dates, item history, review inbox, criteria decisions, settings, media ranges, activity and SSE.
+- Manual generation and revisions create labeled stub receipts. Book extraction, the nightly runner and real media generation remain in their planned phases.
+- Added upgrade and HTTP integration tests, documented API usage in README and recorded the migration lesson in `.learnings/`.
+- Hand-off for Claude: use `pipeline/schemas/page.schema.json` for the page writers and `coverage.schema.json` for each coverage range.
 
 ## 2026-12-18 [codex] Phase 1 core domain, database and storage (PR #2)
 - Added the school, curriculum, job and feedback types in `school-core` and generated 22 JSON schemas and the web TypeScript declarations from them.

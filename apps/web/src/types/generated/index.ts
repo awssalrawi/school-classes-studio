@@ -12,7 +12,7 @@ export type ClassStatus = "draft" | "ready" | "running" | "paused" | "complete";
 
 export type Class = { id: number, branchId: number, subjectNameAr: string, subjectNameEn: string, language: string, color: string, status: ClassStatus, createdAt: string, startedAt: string | null, };
 
-export type Book = { id: number, classId: number, title: string, storageKey: string, pages: number | null, uploadedAt: string, structure: BookStructure | null, };
+export type Book = { ingestStatus: JobStatus, id: number, classId: number, title: string, storageKey: string, pages: number | null, uploadedAt: string, structure: BookStructure | null, };
 
 export type Heading = { level: number, title: string, pageStart: number, pageEnd: number, children: Array<Heading>, };
 
@@ -22,19 +22,19 @@ export type BookRef = { bookId: number, pageStart: number, pageEnd: number, head
 
 export type PlanStatus = "draft" | "approved";
 
-export type CurriculumPlan = { id: number, classId: number, version: number, status: PlanStatus, createdAt: string, approvedAt: string | null, chapters: Array<Chapter>, };
+export type CurriculumPlan = { id: number, classId: number, version: number, status: PlanStatus, createdAt: string, approvedAt: string | null, chapters: Array<Chapter>, skippedRanges: Array<PageRange>, };
 
 export type Chapter = { id: number, order: number, title: string, parts: Array<Part>, };
 
 export type Part = { id: number, order: number, title: string, items: Array<Item>, };
 
-export type ItemKind = "video" | "practice";
+export type ItemKind = "video" | "practice" | "chapter_review";
 
-export type ItemStatus = "queued" | "active" | "done" | "failed" | "needs_review";
+export type ItemStatus = "queued" | "active" | "done" | "failed" | "in_review" | "changes_requested";
 
 export type CriteriaVersion = number;
 
-export type Item = { id: number, order: number, kind: ItemKind, title: string, goal: string, bookRefs: Array<BookRef>, status: ItemStatus, scheduledFor: string | null, startedAt: string | null, finishedAt: string | null, attempts: number, criteriaVersion: CriteriaVersion | null, outputs: Array<string>, error: string | null, };
+export type Item = { id: number, order: number, kind: ItemKind, title: string, goal: string, bookRefs: Array<BookRef>, status: ItemStatus, scheduledFor: string | null, startedAt: string | null, finishedAt: string | null, attempts: number, currentVersionId: number | null, criteriaVersion: CriteriaVersion | null, outputs: Array<string>, error: string | null, };
 
 export type JobStatus = "queued" | "active" | "done" | "failed";
 
@@ -42,4 +42,38 @@ export type StageProgress = { stage: string, status: JobStatus, percent: number,
 
 export type Job = { id: number, itemId: number, logKey: string | null, startedAt: string | null, finishedAt: string | null, stage: string, status: JobStatus, percent: number, };
 
-export type Feedback = { id: number, itemId: number, text: string, createdAt: string, appliedRule: string | null, };
+export type VersionReason = "first" | "revision" | "retry";
+
+export type QaSummary = { warnings: Array<string>, passed: boolean | null, };
+
+export type ItemVersion = { id: number, itemId: number, version: number, reason: VersionReason, outputs: Array<string>, criteriaVersion: CriteriaVersion | null, qa: QaSummary, createdAt: string, };
+
+export type ReviewDecision = "approve" | "request_changes";
+
+export type ReviewNoteInput = { text: string, atSec: number | null, section: string | null, applyToAll: boolean, };
+
+export type ReviewNote = { id: number, reviewId: number, text: string, atSec: number | null, section: string | null, applyToAll: boolean, };
+
+export type Review = { id: number, versionId: number, decision: ReviewDecision, notes: Array<ReviewNote>, createdAt: string, };
+
+export type ProposalStatus = "pending" | "accepted" | "rejected";
+
+export type CriteriaProposal = { id: number, reviewNoteId: number, proposedText: string, ruleId: string | null, status: ProposalStatus, createdAt: string, decidedAt: string | null, };
+
+export type Coverage = { planId: number, bookId: number, pageStart: number, pageEnd: number, headingPath: Array<string>, itemIds: Array<number>, skipped: boolean, };
+
+export type PageRange = { bookId: number, pageStart: number, pageEnd: number, };
+
+export type CoverageReport = { coverage: Array<Coverage>, uncovered: Array<PageRange>, unknownBooks: Array<number>, complete: boolean, };
+
+export type PageKind = "lesson" | "practice" | "chapter_review";
+
+export type Term = { term: string, definition: string, };
+
+export type QuestionKind = "mcq" | "fill" | "short" | "problem";
+
+export type FigureSource = { "type": "svg", svg: string, } | { "type": "frame", atSec: number, };
+
+export type PageBlock = { "type": "heading", id: string, text: string, level: number, } | { "type": "paragraph", id: string, text: string, } | { "type": "keyTerms", id: string, terms: Array<Term>, } | { "type": "rule", id: string, text: string, formula: string | null, units: string | null, } | { "type": "figure", id: string, source: FigureSource, alt: string, } | { "type": "workedExample", id: string, prompt: string, steps: Array<string>, } | { "type": "commonMistake", id: string, mistake: string, correction: string, } | { "type": "summary", id: string, bullets: Array<string>, } | { "type": "question", id: string, kind: QuestionKind, prompt: string, choices: Array<string> | null, answer: string, solution: Array<string>, bookPage: number, } | { "type": "videoEmbed", id: string, key: string, } | { "type": "callout", id: string, text: string, };
+
+export type Page = { kind: PageKind, title: string, language: string, blocks: Array<PageBlock>, };

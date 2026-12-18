@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CriteriaProposal",
+  "type": "object",
+  "properties": {
+    "createdAt": {
+      "type": "string"
+    },
+    "decidedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "proposedText": {
+      "type": "string"
+    },
+    "reviewNoteId": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "ruleId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "$ref": "#/$defs/ProposalStatus"
+    }
+  },
+  "required": [
+    "id",
+    "reviewNoteId",
+    "proposedText",
+    "status",
+    "createdAt"
+  ],
+  "$defs": {
+    "ProposalStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected"
+      ]
+    }
+  }
+}

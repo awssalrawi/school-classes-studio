@@ -77,7 +77,6 @@ async fn item_constraints_apply_across_plans_and_allow_different_classes() {
         INSERT INTO items (id, part_id, ord, kind, title, goal, book_refs_json)
             SELECT id, id, 1, 'video', 'Test', 'Test', '[]' FROM parts;
         INSERT INTO jobs (item_id, stage) VALUES (1, 'context');
-        INSERT INTO feedback (item_id, text) VALUES (1, 'Test');
         UPDATE items SET status = 'active' WHERE id IN (1, 3);
     ",
     )
@@ -112,12 +111,12 @@ async fn item_constraints_apply_across_plans_and_allow_different_classes() {
             .is_err()
     );
     assert!(
-        query("UPDATE feedback SET item_id = 999")
+        query("UPDATE jobs SET item_id = 999")
             .execute(&pool)
             .await
             .is_err()
     );
-    query("UPDATE items SET status = 'needs_review' WHERE id = 1")
+    query("UPDATE items SET status = 'in_review' WHERE id = 1")
         .execute(&pool)
         .await
         .unwrap();
@@ -129,3 +128,80 @@ async fn item_constraints_apply_across_plans_and_allow_different_classes() {
 }
 
 mod common;
+
+#[tokio::test]
+async fn phase_one_upgrade_preserves_files_jobs_notes_and_applied_rules() {
+    use sqlx::Connection;
+    let mut db = sqlx::SqliteConnection::connect("sqlite::memory:")
+        .await
+        .unwrap();
+    for sql in [
+        include_str!("../migrations/0001_school.sql"),
+        include_str!("../migrations/0002_seed_grades.sql"),
+    ] {
+        sqlx::raw_sql(sql).execute(&mut db).await.unwrap();
+    }
+    sqlx::raw_sql(
+        r#"
+        INSERT INTO classes (branch_id, subject_name_ar, subject_name_en, language, color)
+            VALUES (1,'أ','A','ar','blue');
+        INSERT INTO plans (class_id,version) VALUES (1,1);
+        INSERT INTO chapters (plan_id,ord,title) VALUES (1,1,'C');
+        INSERT INTO parts (chapter_id,ord,title) VALUES (1,1,'P');
+        INSERT INTO items (part_id,ord,kind,title,goal,book_refs_json,status,outputs_json)
+            VALUES (1,1,'video','V','G','[]','needs_review','["outputs/old.mp4"]'),
+                   (1,2,'practice','P','G','[]','done','["outputs/old.pdf"]');
+        INSERT INTO jobs (item_id,stage) VALUES (1,'qa');
+        INSERT INTO feedback (item_id,text,applied_rule) VALUES (1,'First','A1'), (1,'Second',NULL);
+    "#,
+    )
+    .execute(&mut db)
+    .await
+    .unwrap();
+    sqlx::raw_sql(include_str!("../migrations/0003_review_and_pages.sql"))
+        .execute(&mut db)
+        .await
+        .unwrap();
+    let row: (String,String,String,String) = query_as(
+        "SELECT i.status, v.outputs_json, j.stage, r.rule_id FROM items i JOIN item_versions v ON i.current_version_id=v.id
+         JOIN jobs j ON j.item_id=i.id JOIN reviews x ON x.item_version_id=v.id JOIN review_notes n ON n.review_id=x.id
+         JOIN criteria_proposals r ON r.review_note_id=n.id WHERE n.text='First' AND r.status='accepted'")
+        .fetch_one(&mut db).await.unwrap();
+    assert_eq!(
+        row,
+        (
+            "in_review".into(),
+            r#"["outputs/old.mp4"]"#.into(),
+            "qa".into(),
+            "A1".into()
+        )
+    );
+    assert_eq!(
+        query_scalar::<_, i64>("SELECT count(*) FROM review_notes")
+            .fetch_one(&mut db)
+            .await
+            .unwrap(),
+        2
+    );
+    assert!(
+        query("UPDATE items SET current_version_id=2 WHERE id=1")
+            .execute(&mut db)
+            .await
+            .is_err()
+    );
+    assert!(
+        query("PRAGMA foreign_key_check")
+            .fetch_all(&mut db)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    query("DELETE FROM classes").execute(&mut db).await.unwrap();
+    assert_eq!(
+        query_scalar::<_, i64>("SELECT count(*) FROM item_versions")
+            .fetch_one(&mut db)
+            .await
+            .unwrap(),
+        0
+    );
+}

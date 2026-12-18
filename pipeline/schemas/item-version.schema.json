@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ItemVersion",
+  "type": "object",
+  "properties": {
+    "createdAt": {
+      "type": "string"
+    },
+    "criteriaVersion": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CriteriaVersion"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "itemId": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "qa": {
+      "$ref": "#/$defs/QaSummary"
+    },
+    "reason": {
+      "$ref": "#/$defs/VersionReason"
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "itemId",
+    "version",
+    "reason",
+    "outputs",
+    "qa",
+    "createdAt"
+  ],
+  "$defs": {
+    "CriteriaVersion": {
+      "description": "The numeric revision of the video criteria, e.g. 1 for v1.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "QaSummary": {
+      "type": "object",
+      "properties": {
+        "passed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "VersionReason": {
+      "type": "string",
+      "enum": [
+        "first",
+        "revision",
+        "retry"
+      ]
+    }
+  }
+}

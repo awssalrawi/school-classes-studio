@@ -5,7 +5,7 @@ use serde_json::{from_value, json, to_value};
 fn nested_curriculum_round_trips_with_book_references_and_statuses() {
     let value = json!({
         "id": 1, "classId": 2, "version": 1, "status": "draft",
-        "createdAt": "2026-12-18 00:00:00", "approvedAt": null,
+        "createdAt": "2026-12-18 00:00:00", "approvedAt": null, "skippedRanges": [],
         "chapters": [{
             "id": 3, "order": 1, "title": "Chapter",
             "parts": [{
@@ -13,8 +13,8 @@ fn nested_curriculum_round_trips_with_book_references_and_statuses() {
                 "items": [{
                     "id": 5, "order": 1, "kind": "practice", "title": "Item", "goal": "Goal",
                     "bookRefs": [{"bookId": 6, "pageStart": 2, "pageEnd": 3, "headingPath": ["Chapter", "Part"]}],
-                    "status": "needs_review", "scheduledFor": null, "startedAt": null, "finishedAt": null,
-                    "attempts": 2, "criteriaVersion": 1, "outputs": [], "error": "Review required"
+                    "status": "in_review", "scheduledFor": null, "startedAt": null, "finishedAt": null,
+                    "currentVersionId": 1, "attempts": 2, "criteriaVersion": 1, "outputs": [], "error": "Review required"
                 }]
             }]
         }]
@@ -22,7 +22,7 @@ fn nested_curriculum_round_trips_with_book_references_and_statuses() {
     let plan: CurriculumPlan = from_value(value.clone()).unwrap();
     let item = &plan.chapters[0].parts[0].items[0];
     assert_eq!(item.kind, ItemKind::Practice);
-    assert_eq!(item.status, ItemStatus::NeedsReview);
+    assert_eq!(item.status, ItemStatus::InReview);
     assert_eq!(item.book_refs[0].page_end, 3);
     assert_eq!(to_value(plan).unwrap(), value);
 }
