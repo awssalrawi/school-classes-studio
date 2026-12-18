@@ -43,6 +43,7 @@ jobs:
       - run: pnpm -C apps/web lint
       - run: pnpm -C apps/web typecheck
       - run: pnpm -C apps/web build
+      - run: pnpm -C apps/web test:flow
       - name: Check the launcher and static files
         shell: bash
         run: |

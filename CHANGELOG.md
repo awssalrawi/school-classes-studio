@@ -2,6 +2,13 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-19 [codex] Phase 5 dashboard (PR #10)
+- Built Overview, School, Class, Review inbox, Item review, Video criteria and Settings in `apps/web`. Added generated domain types at the API boundary, SSE refresh, local Inter and IBM Plex Sans Arabic fonts, dark mode, Motion transitions and reduced motion.
+- Adapted Button, Dialog and Switch from the [shadcn/ui New York v4 registry](https://ui.shadcn.com/r/styles/new-york-v4/button.json). Added the curriculum tree, book upload, draft editing, coverage checks, nightly timeline, version comparison, feedback pins and proposal decisions.
+- Added direct browser routes and transactional edits for unstarted queued items. Documented the API and added a Playwright flow with an isolated planner double to CI. Recorded the distinction between stub timelines and real media in the learnings log.
+- Tested the Arabic fixture with the signed-in planner, then verified the full stub cycle without reloading using the local double. Lighthouse accessibility scored 100 on Overview and Class. Screenshots are attached to the PR.
+- Hand-off for Claude — the review interface is ready for real scripts, scene start times, captions, thumbnails and self-contained pages with stable section IDs in Phase 6.
+
 ## 2026-12-18 [codex] Phase 4 nightly scheduler and resumable stage runner (PR #9)
 - Added migration 0004, durable local-night claims, startup and wake catch-up, stable class ordering, priority for revisions and failed retries, and the configurable review backlog guard.
 - Replaced manual stub receipts with the shared item runner. Added 17 stage definitions, opt-in two-second stub executors, per-attempt logs and SSE, timeouts, retry, checksum validation, and selective copying from previous versions.

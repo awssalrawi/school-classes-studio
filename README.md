@@ -10,7 +10,7 @@ Turns school textbooks into short lesson videos (≤ 4 min) and practice files f
 
 ## Run locally
 
-The Rust server provides the local API and an English placeholder page. PDF extraction needs Poppler. Automatic planning needs Claude Code signed in on the server machine.
+The Rust server provides the local API and the English dashboard. PDF extraction needs Poppler. Automatic planning needs Claude Code signed in on the server machine.
 
 Use stable Rust with Cargo, rustfmt and Clippy, Node.js 24, pnpm 11.5.2 and Git LFS. From the repository root on a Mac, run
 
@@ -27,6 +27,22 @@ pnpm install --frozen-lockfile
 Open [School Classes Studio](http://127.0.0.1:4600). The launcher builds the web app, then the server reads `.env.local`, migrates SQLite and serves the app, API and media on the loopback interface. Set `SERVER_PORT` in `.env.local` or override it for one run with `SERVER_PORT=4700 ./start.sh`. Press Ctrl+C to stop.
 
 Keep secrets in `.env.local`. Never commit it or `.env`.
+
+## Dashboard
+
+Use **New class** to add a subject. Upload its textbook in **Books**, check the draft in **Plan editor**, then save any edits before approving. The coverage bar measures the saved draft. Every page must be assigned or explicitly skipped. Start the class from **Curriculum**. The timeline projects one remaining item per night from the next slot while the class can run.
+
+For local development, start the API at its default port and run `pnpm -C apps/web dev` in another terminal. Vite proxies `/api` and `/media` to the server. The production dashboard uses same-origin links, a live event stream and local fonts.
+
+With Chrome and Poppler installed, run the isolated browser check from the repository root.
+
+```sh
+cargo build --locked -p school-server
+pnpm build
+pnpm -C apps/web test:flow
+```
+
+The test uses the synthetic Arabic PDF, a temporary planner double and a separate stub server under `data/work/`. It checks the live review cycle, timed and section notes, version comparison, approval, criteria proposals and settings. Stub previews have a four-minute time selector for notes. Playback, captions and real thumbnails require generated media.
 
 ## Book ingest and curriculum planning
 
@@ -49,6 +65,8 @@ Use `GET /api/school` to find a branch. The complete integration examples are in
 3. Inspect `GET /api/classes/{id}/coverage`. Map gaps to items or include intentional omissions in the draft's `skippedRanges` array using `bookId`, `pageStart` and `pageEnd`. POST to `/api/classes/{id}/plan/approve` to freeze the latest complete draft, then `/api/classes/{id}/start` to assign one local date per night.
 4. With `PIPELINE_MODE=stub`, wait for the nightly slot or POST to `/api/classes/{id}/run-next` for a manual run. Watch the stage events and open `GET /api/reviews/inbox` when `review_ready` arrives. Manual requests wait for the runner to finish.
 5. Use `POST /api/items/{id}/request-changes` with `{"notes":[{"text":"Adjust timing","atSec":12.5,"applyToAll":true}]}`. A note can use a page `section` instead of a time. POST to `/api/items/{id}/regenerate-now`, compare `GET /api/items/{id}/versions`, then POST to `/api/items/{id}/approve`. Both decisions accept an optional `versionId` to guard against stale reviews. Only approval publishes the version's outputs.
+
+Once a class is running or paused, `PATCH /api/classes/{id}/plan` accepts the ordered array of all unstarted queued items with `id`, `title`, `goal` and `kind`. Each item must remain in its part. The server keeps the dates of the original slots, preserves coverage and rejects stale membership. Structural changes and page edits belong to the draft.
 
 The stub uses the original text of each global note as an editable proposal. Accepting a proposal via `POST /api/criteria/proposals/{id}` updates the local `docs/VIDEO_CRITERIA.md` with a rule, version bump and feedback entry. This does not commit the file. Rejection leaves the document unchanged.
 

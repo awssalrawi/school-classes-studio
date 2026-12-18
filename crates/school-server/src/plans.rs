@@ -136,6 +136,76 @@ pub async fn save(
     Ok(Json(result))
 }
 
+#[derive(Deserialize)]
+pub struct QueuedEdit {
+    id: u32,
+    title: String,
+    goal: String,
+    kind: ItemKind,
+}
+
+// Only unstarted items may trade slots within a part. Keep references tied
+// to their IDs and dates tied to their slots, even across a reorder.
+pub async fn edit_queue(
+    State(app): State<Studio>,
+    Path(id): Path<u32>,
+    Json(edits): Json<Vec<QueuedEdit>>,
+) -> Result<Json<CurriculumPlan>> {
+    let mut tx = app.write().await?;
+    if !matches!(
+        classes::load(&mut tx, id).await?.status,
+        ClassStatus::Running | ClassStatus::Paused
+    ) {
+        return Err(conflict("Start the class before editing the queue"));
+    }
+    let plan = latest(&mut tx, id).await?;
+    let slots: Vec<(u32, u32, u32, Option<String>)> = query_as(
+        "SELECT id,part_id,ord,scheduled_for FROM class_items WHERE plan_id=? AND status='queued'
+         AND started_at IS NULL AND current_version_id IS NULL
+         ORDER BY chapter_ord,part_ord,ord",
+    )
+    .bind(plan.id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut parts: HashMap<_, _> = slots
+        .iter()
+        .map(|(item, part, ..)| (*item, *part))
+        .collect();
+    if slots.len() != edits.len()
+        || slots
+            .iter()
+            .zip(&edits)
+            .any(|((_, part, ..), edit)| parts.remove(&edit.id) != Some(*part))
+    {
+        return Err(conflict(
+            "The queue has changed. Reopen the editor and try again.",
+        ));
+    }
+    // Park ordinals outside the u32 domain to avoid UNIQUE(part_id, ord) collisions.
+    query(
+        "UPDATE items SET ord=ord+4294967296 WHERE id IN
+           (SELECT id FROM class_items WHERE plan_id=? AND status='queued'
+            AND started_at IS NULL AND current_version_id IS NULL)",
+    )
+    .bind(plan.id)
+    .execute(&mut *tx)
+    .await?;
+    for ((_, _, ord, date), edit) in slots.into_iter().zip(edits) {
+        query("UPDATE items SET ord=?,scheduled_for=?,title=?,goal=?,kind=? WHERE id=?")
+            .bind(ord)
+            .bind(date)
+            .bind(nonempty(&edit.title)?)
+            .bind(nonempty(&edit.goal)?)
+            .bind(edit.kind)
+            .bind(edit.id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    let result = tree(&mut tx, id).await?;
+    tx.commit().await?;
+    Ok(Json(result))
+}
+
 pub(super) async fn insert_planned(
     db: &mut SqliteConnection,
     planned: crate::planner::Planned,
