@@ -133,17 +133,45 @@ Stack: Vite, React 19, TypeScript, Tailwind, shadcn/ui, Motion, TanStack Query, 
 **Accept:** Lighthouse accessibility ≥ 95 on Overview and Class pages; English UI with Arabic content rendering correctly inside it; with stub mode the full flow (create class → upload → approve plan → start → watch progress → review → request changes with a timed note → see v2 → approve) works without reloading.
 
 ## Phase 6: Real generation
-Replace stubs stage by stage. Prompts and agents are **Claude**; executors and wiring are Codex.
-1. `context` (runner): page texts **and page image paths** for the item's `bookRefs` + titles and goals of the previous 3 items. Agents treat the image as the source of truth for formulas, exponents, figures and tables; the text is for search and quoting.
-2. `script`, `criteria-check`, `route`, `scene-specs`: `claude -p --agent <agent>` with paths; validate outputs against schemas.
-3. `voice`: ElevenLabs TTS per line with `ELEVENLABS_API_KEY` (voice ids from `common/sound/voices/*.json`), then concatenate and measure line timings into `voice/timing.json`.
-4. `build-scenes` + `render`: HyperFrames CLI for html scenes; Blender headless (`$BLENDER_BIN -b -P engines/blender/render_scene.py -- <spec>`) for 3D scenes; aivideo client only if enabled.
-5. `assemble`: ffmpeg concat + narration + music + burned or sidecar captions; outputs `video.mp4`, `thumb.jpg`, `captions.vtt`.
-6. `qa`: ffprobe checks (criteria H1) + contact sheet → `criteria-reviewer`.
-7. **Pages:** `lesson-page-writer`, `practice-writer`, `review-writer` → `*.page.json` (validate against schema) → render with `engines/pages/` templates (minijinja; Claude delivers the templates) into one self-contained HTML file with inline CSS/JS, embedded fonts and inlined KaTeX. Optional PDF via headless Chrome.
-8. **Revisions:** `feedback-triage` → `revision-plan.json` (+ criteria proposals) → re-run only the listed stages as a new version.
+Replace stubs stage by stage, in three PRs. Prompts, agents, templates and look are **Claude**; executors, wiring and validation are **Codex**. Where a Claude deliverable has not landed yet, keep that stage's stub and say so in the PR.
 
-**Accept:** one real Arabic Physics item and one English item render end to end under 4 minutes each and pass QA; one lesson page, one practice page and one chapter review page render correctly in Arabic RTL with formulas, open offline, and print cleanly; a timed change request produces a v2 that fixes it.
+**Stage timeouts.** All stages are 60 s today, which only suits stubs. Set these in each `stage.toml` and let `.env.local` override them with `STAGE_TIMEOUT_<STAGE>`:
+
+| Stage | timeoutSec |
+|---|---|
+| context, publish, page-check | 120 |
+| script, criteria-check, route, feedback-triage | 900 |
+| scene-specs (all scenes), lesson-page-writer, practice-writer, review-writer | 1800 |
+| voice | 900 |
+| build-scenes | 1800 |
+| render (html) | 3600; Blender scenes 3 h |
+| assemble, render-page | 900 |
+| qa | 900 |
+
+A timeout counts as a failed attempt (retry once, then `failed`). Claude stages run `claude -p --agent <name>` from the project root with `--max-turns` set, and the runner keeps stdout/stderr in the stage log.
+
+### 6a. Pages first (no video yet)
+1. `context` (runner): page texts **and page image paths** for the item's `bookRefs` + titles and goals of the previous 3 items. Agents treat the image as the source of truth for formulas, exponents, figures and tables; the text is for search and quoting.
+2. `lesson-page-writer`, `practice-writer`, `review-writer` → `*.page.json` validated against `page.schema.json`; `page-check` (`criteria-reviewer`, rules G and C).
+3. `render-page`: minijinja templates from `engines/pages/` → one self-contained HTML file (inline CSS/JS, embedded fonts, inlined KaTeX, `dir="rtl"` for Arabic). Optional PDF via headless Chrome.
+4. In 6a a video item publishes its lesson page with the stub video, so the review screen shows a real page.
+
+**Accept:** on the real maths book, one lesson page, one practice page and one chapter review render in Arabic RTL with correct formulas and exponents, open offline and print cleanly; Approve and Request changes work on them; a section-pinned note produces a fixed v2 page.
+
+### 6b. Video (2D)
+1. `script`, `criteria-check`, `route`, `scene-specs`: `claude -p --agent <agent>` with paths; validate outputs against schemas.
+2. `voice`: ElevenLabs TTS per line with `ELEVENLABS_API_KEY` (voice ids from `common/sound/voices/*.json`), then concatenate and measure line timings into `voice/timing.json`.
+3. `build-scenes` + `render` for html scenes with the HyperFrames CLI.
+4. `assemble`: ffmpeg concat + narration + music + sidecar captions; outputs `video.mp4`, `thumb.jpg`, `captions.vtt`.
+5. `qa`: ffprobe checks (criteria H1) + contact sheet → `criteria-reviewer`.
+6. **Revisions:** `feedback-triage` → `revision-plan.json` (+ criteria proposals) → re-run only the listed stages as a new version.
+
+**Accept:** one real Arabic maths item renders end to end in under 4 minutes and passes QA; a timed change request produces a v2 that fixes it; one English item renders too.
+
+### 6c. 3D and AI video
+Blender headless (`$BLENDER_BIN -b -P engines/blender/render_scene.py -- <spec>`) for routes marked `blender`; the aivideo client only when a provider is enabled in Settings.
+
+**Accept:** one physics or biology item with a 3D scene renders and passes QA, with 3D ≤ 40 % of its length.
 
 ## Phase 7 (later): S3
 Implement `S3Storage` (aws-sdk-s3), a `school migrate-storage` command that copies local keys to S3 and switches `STORAGE_BACKEND`, and pre-signed URLs for the UI.
@@ -155,4 +183,5 @@ Implement `S3Storage` (aws-sdk-s3), a `school migrate-storage` command that copi
 |---|---|
 | Phase 2a | `page` block schema proposal (Codex owns the final types) |
 | Phase 3 | done: `pipeline/curriculum/prompt.md` (with coverage), agent `curriculum-planner`, examples in `pipeline/curriculum/examples/` |
-| Phase 6 | prompts for script, criteria-check, route, scene-specs, lesson page, practice, chapter review, feedback-triage; page templates in `engines/pages/` (lesson, practice, review) with one sample of each; `common/brand/brand.json`; 2–3 lesson style cards in `common/styles/`; voices in `common/sound/voices/`; HyperFrames lesson templates in `engines/hyperframes/`; Blender science scene kit in `engines/blender/` |
+| Phase 6a | prompts for lesson page, practice and chapter review; page templates in `engines/pages/` with one sample of each; `common/brand/brand.json` |
+| Phase 6b/6c | prompts for script, criteria-check, route, scene-specs, feedback-triage; 2–3 lesson style cards in `common/styles/`; voices in `common/sound/voices/`; HyperFrames lesson templates in `engines/hyperframes/`; Blender science scene kit in `engines/blender/` |

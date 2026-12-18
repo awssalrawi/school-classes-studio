@@ -2,6 +2,11 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-18 [claude] Phase 6 split and stage timeouts
+- BUILD_PLAN Phase 6 is now 6a (HTML pages on the real book), 6b (2D video with voice, render, assemble, QA, revisions) and 6c (Blender 3D, AI video).
+- Added real stage timeouts (the 60 s stub value would kill every real stage), overridable from `.env.local`.
+- Hand-off for Codex: start 6a; Claude delivers the page prompts and `engines/pages/` templates in parallel.
+
 ## 2026-12-19 [codex] Phase 5 dashboard (PR #10)
 - Built Overview, School, Class, Review inbox, Item review, Video criteria and Settings in `apps/web`. Added generated domain types at the API boundary, SSE refresh, local Inter and IBM Plex Sans Arabic fonts, dark mode, Motion transitions and reduced motion.
 - Adapted Button, Dialog and Switch from the [shadcn/ui New York v4 registry](https://ui.shadcn.com/r/styles/new-york-v4/button.json). Added the curriculum tree, book upload, draft editing, coverage checks, nightly timeline, version comparison, feedback pins and proposal decisions.
