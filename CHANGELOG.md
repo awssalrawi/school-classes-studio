@@ -1,6 +1,12 @@
 # Changelog
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+## 2026-12-18 [claude] Curriculum planner prompt
+- Added `pipeline/curriculum/prompt.md`: how the book becomes chapters, parts, videos (one idea, 2.5–4 min), practice per part, a chapter review per chapter, and full page coverage with allowed skips.
+- Added examples `pipeline/curriculum/examples/physics-prep2-ch1.{plan,coverage}.json`, both validated against the Phase 2 schemas.
+- BUILD_PLAN Phase 3: the planner uses temporary ids; the server remaps them to database ids when it saves coverage.
+- Hand-off for Codex: Phase 3 can call the real agent.
+
 ## 2026-12-18 [codex] Phase 2 review, pages, API and live events (PR #4)
 - Added migration 0003 for versions, reviews, pinned notes, proposals, coverage, book ingest jobs and the review backlog setting. Preserved Phase 1 data and regenerated JSON schemas and TypeScript declarations, including structured page blocks.
 - Connected the local server to SQLite and storage. Added the school and class routes, PDF uploads and page counts, versioned plans, coverage checks, scheduling dates, item history, review inbox, criteria decisions, settings, media ranges, activity and SSE.

@@ -1,0 +1,233 @@
+{
+  "id": 0,
+  "classId": 7,
+  "version": 1,
+  "status": "draft",
+  "createdAt": "2026-12-18T00:00:00Z",
+  "approvedAt": null,
+  "skippedRanges": [
+    {
+      "pageStart": 1,
+      "pageEnd": 8,
+      "bookId": 1
+    }
+  ],
+  "chapters": [
+    {
+      "id": 1,
+      "order": 0,
+      "title": "الفصل الأول: الحركة",
+      "parts": [
+        {
+          "id": 1,
+          "order": 0,
+          "title": "1-1 الحركة والسكون",
+          "items": [
+            {
+              "id": 1,
+              "order": 0,
+              "kind": "video",
+              "title": "الحركة والسكون وإطار الإسناد",
+              "goal": "أن تحدد هل الجسم متحرك أم ساكن بالنسبة إلى إطار إسناد معين.",
+              "bookRefs": [
+                {
+                  "bookId": 1,
+                  "pageStart": 9,
+                  "pageEnd": 10,
+                  "headingPath": [
+                    "الفصل الأول: الحركة",
+                    "1-1 الحركة والسكون"
+                  ]
+                }
+              ],
+              "status": "queued",
+              "attempts": 0,
+              "outputs": [],
+              "criteriaVersion": null,
+              "currentVersionId": null,
+              "scheduledFor": null,
+              "startedAt": null,
+              "finishedAt": null,
+              "error": null
+            },
+            {
+              "id": 2,
+              "order": 1,
+              "kind": "video",
+              "title": "المسافة والإزاحة",
+              "goal": "أن تميز بين المسافة والإزاحة وتحسب كلًّا منهما.",
+              "bookRefs": [
+                {
+                  "bookId": 1,
+                  "pageStart": 11,
+                  "pageEnd": 12,
+                  "headingPath": [
+                    "الفصل الأول: الحركة",
+                    "1-1 الحركة والسكون"
+                  ]
+                }
+              ],
+              "status": "queued",
+              "attempts": 0,
+              "outputs": [],
+              "criteriaVersion": null,
+              "currentVersionId": null,
+              "scheduledFor": null,
+              "startedAt": null,
+              "finishedAt": null,
+              "error": null
+            },
+            {
+              "id": 3,
+              "order": 2,
+              "kind": "practice",
+              "title": "تدريب: الحركة والسكون",
+              "goal": "أن تتدرب على أسئلة الدرس 1-1.",
+              "bookRefs": [
+                {
+                  "bookId": 1,
+                  "pageStart": 9,
+                  "pageEnd": 13,
+                  "headingPath": [
+                    "الفصل الأول: الحركة",
+                    "1-1 الحركة والسكون"
+                  ]
+                }
+              ],
+              "status": "queued",
+              "attempts": 0,
+              "outputs": [],
+              "criteriaVersion": null,
+              "currentVersionId": null,
+              "scheduledFor": null,
+              "startedAt": null,
+              "finishedAt": null,
+              "error": null
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "order": 1,
+          "title": "1-2 السرعة",
+          "items": [
+            {
+              "id": 4,
+              "order": 0,
+              "kind": "video",
+              "title": "السرعة المتوسطة",
+              "goal": "أن تحسب السرعة المتوسطة من المسافة والزمن وتختار الوحدة الصحيحة.",
+              "bookRefs": [
+                {
+                  "bookId": 1,
+                  "pageStart": 14,
+                  "pageEnd": 15,
+                  "headingPath": [
+                    "الفصل الأول: الحركة",
+                    "1-2 السرعة"
+                  ]
+                }
+              ],
+              "status": "queued",
+              "attempts": 0,
+              "outputs": [],
+              "criteriaVersion": null,
+              "currentVersionId": null,
+              "scheduledFor": null,
+              "startedAt": null,
+              "finishedAt": null,
+              "error": null
+            },
+            {
+              "id": 5,
+              "order": 1,
+              "kind": "video",
+              "title": "السرعة المتجهة",
+              "goal": "أن تفرق بين السرعة القياسية والسرعة المتجهة.",
+              "bookRefs": [
+                {
+                  "bookId": 1,
+                  "pageStart": 16,
+                  "pageEnd": 17,
+                  "headingPath": [
+                    "الفصل الأول: الحركة",
+                    "1-2 السرعة"
+                  ]
+                }
+              ],
+              "status": "queued",
+              "attempts": 0,
+              "outputs": [],
+              "criteriaVersion": null,
+              "currentVersionId": null,
+              "scheduledFor": null,
+              "startedAt": null,
+              "finishedAt": null,
+              "error": null
+            },
+            {
+              "id": 6,
+              "order": 2,
+              "kind": "practice",
+              "title": "تدريب: السرعة",
+              "goal": "أن تحل مسائل السرعة في الدرس 1-2.",
+              "bookRefs": [
+                {
+                  "bookId": 1,
+                  "pageStart": 14,
+                  "pageEnd": 19,
+                  "headingPath": [
+                    "الفصل الأول: الحركة",
+                    "1-2 السرعة"
+                  ]
+                }
+              ],
+              "status": "queued",
+              "attempts": 0,
+              "outputs": [],
+              "criteriaVersion": null,
+              "currentVersionId": null,
+              "scheduledFor": null,
+              "startedAt": null,
+              "finishedAt": null,
+              "error": null
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "order": 2,
+          "title": "مراجعة الفصل",
+          "items": [
+            {
+              "id": 7,
+              "order": 0,
+              "kind": "chapter_review",
+              "title": "مراجعة الفصل الأول",
+              "goal": "أن تراجع الفصل الأول وتستعد لامتحانه.",
+              "bookRefs": [
+                {
+                  "bookId": 1,
+                  "pageStart": 9,
+                  "pageEnd": 21,
+                  "headingPath": [
+                    "الفصل الأول: الحركة"
+                  ]
+                }
+              ],
+              "status": "queued",
+              "attempts": 0,
+              "outputs": [],
+              "criteriaVersion": null,
+              "currentVersionId": null,
+              "scheduledFor": null,
+              "startedAt": null,
+              "finishedAt": null,
+              "error": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
