@@ -1,0 +1,5 @@
+kind = "claude"
+agent = "practice-writer"
+inputs = ["context.json"]
+outputs = ["practice.page.json"]
+timeoutSec = 60

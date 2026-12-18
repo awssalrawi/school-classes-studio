@@ -30,7 +30,8 @@ impl TestApp {
         let storage = LocalStorage::new(dir.path()).unwrap();
         let criteria = dir.path().join("criteria.md");
         fs::copy(root.join("docs/VIDEO_CRITERIA.md"), &criteria).unwrap();
-        let studio = Studio::new(db.clone(), storage, criteria);
+        let studio = Studio::new(db.clone(), storage, criteria)
+            .with_stub_pipeline(root.join("pipeline"), Duration::ZERO);
         let api = studio.clone().router();
         Self {
             studio,
@@ -211,7 +212,9 @@ async fn progress_and_review_ready_are_delivered_on_the_open_event_stream() {
     assert_eq!(response.headers()["content-type"], "text/event-stream");
     let mut stream = response.into_body();
     app.post("/api/classes/1/run-next").await;
-    for event in ["progress", "review_ready"] {
+    let mut stages = vec![];
+    let mut midpoints = vec![];
+    loop {
         let frame = tokio::time::timeout(Duration::from_secs(2), stream.frame())
             .await
             .unwrap()
@@ -222,13 +225,28 @@ async fn progress_and_review_ready_are_delivered_on_the_open_event_stream() {
         let text = std::str::from_utf8(&frame).unwrap();
         let message: Value =
             serde_json::from_str(text.strip_prefix("data: ").unwrap().trim()).unwrap();
-        assert_eq!(message["type"], event);
         assert_eq!(message["classId"], 1);
         assert_eq!(message["itemId"], 1);
-        assert_eq!(message["percent"], 100);
-        assert_eq!(message["status"], "in_review");
-        assert!(message["stage"].is_string());
+        if message["type"] == "review_ready" {
+            assert_eq!(message["status"], "in_review");
+            break;
+        }
+        assert_eq!(message["type"], "progress");
+        let stage = message["stage"].as_str().unwrap().to_owned();
+        if message["status"] == "active" && message["percent"] == 50 {
+            midpoints.push(stage);
+        } else if message["status"] == "active" {
+            assert_eq!(message["percent"], 0);
+            stages.push(stage);
+        } else {
+            assert_eq!(message["percent"], 100);
+            assert_eq!(stages.last(), Some(&stage));
+        }
     }
+    assert_eq!(midpoints, stages);
+    assert_eq!(stages.first().unwrap(), "context");
+    assert!(stages.iter().any(|s| s == "qa"));
+    assert_eq!(stages.last().unwrap(), "publish");
     assert_eq!(
         app.get("/api/activity").await["events"][0]["type"],
         "review_ready"
@@ -261,7 +279,11 @@ async fn pinned_notes_revision_approval_and_version_history() {
     app.request("POST", "/api/items/1/approve", Value::Null, 409)
         .await;
     assert_eq!(
-        app.get("/api/items/1").await["stages"][1]["stage"],
+        app.get("/api/items/1").await["stages"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["stage"],
         "feedback-triage"
     );
     let second = app.post("/api/items/1/regenerate-now").await;
@@ -750,3 +772,6 @@ async fn empty_pages_fail_before_invoking_the_planner() {
     app.request("GET", "/api/classes/1/plan", Value::Null, 404)
         .await;
 }
+
+#[path = "api/nightly.rs"]
+mod nightly;

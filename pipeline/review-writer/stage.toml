@@ -1,0 +1,5 @@
+kind = "claude"
+agent = "review-writer"
+inputs = ["context.json"]
+outputs = ["review.page.json"]
+timeoutSec = 60

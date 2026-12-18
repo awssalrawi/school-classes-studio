@@ -1,0 +1,5 @@
+kind = "claude"
+agent = "criteria-reviewer"
+inputs = ["{page}.page.json"]
+outputs = ["page-check.json"]
+timeoutSec = 60

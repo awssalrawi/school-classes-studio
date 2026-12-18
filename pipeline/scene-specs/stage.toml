@@ -1,0 +1,5 @@
+kind = "claude"
+agent = "scene-writer"
+inputs = ["script.json", "route.json"]
+outputs = ["scenes/scene-01.spec.json"]
+timeoutSec = 60

@@ -1,0 +1,5 @@
+kind = "claude"
+agent = "scene-planner"
+inputs = ["script.json", "criteria-check.json"]
+outputs = ["route.json"]
+timeoutSec = 60

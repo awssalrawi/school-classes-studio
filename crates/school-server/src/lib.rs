@@ -7,6 +7,8 @@ mod media;
 mod planner;
 mod plans;
 mod reviews;
+mod runner;
+mod scheduler;
 mod settings;
 
 use std::{io, path::PathBuf, sync::Arc};
@@ -29,6 +31,8 @@ pub struct Studio {
     criteria: Arc<PathBuf>,
     events: events::Events,
     ingest: Arc<tokio::sync::Notify>,
+    pipeline: Option<Arc<runner::Pipeline>>,
+    serial: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Studio {
@@ -39,6 +43,8 @@ impl Studio {
             criteria: Arc::new(criteria.into()),
             events: events::Events::default(),
             ingest: Default::default(),
+            pipeline: None,
+            serial: Default::default(),
         }
     }
 
@@ -114,6 +120,13 @@ type Result<T> = std::result::Result<T, ApiError>;
 
 #[derive(Debug)]
 struct ApiError(StatusCode, &'static str);
+
+impl std::fmt::Display for ApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.1)
+    }
+}
+impl std::error::Error for ApiError {}
 
 fn bad(message: &'static str) -> ApiError {
     ApiError(StatusCode::BAD_REQUEST, message)

@@ -1,0 +1,5 @@
+kind = "provider"
+agent = "elevenlabs"
+inputs = ["script.json"]
+outputs = ["voice/lines/001.mp3", "voice/narration.wav", "voice/timing.json"]
+timeoutSec = 60

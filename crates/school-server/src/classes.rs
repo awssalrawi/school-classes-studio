@@ -169,6 +169,17 @@ pub async fn delete(State(app): State<Studio>, Path(id): Path<u32>) -> Result<St
     if load(&mut tx, id).await?.status == ClassStatus::Running {
         return Err(conflict("Pause the class before deleting it"));
     }
+    if query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT 1 FROM active_items_by_class WHERE class_id=?)",
+    )
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?
+    {
+        return Err(conflict(
+            "Wait for the active item to finish before deleting the class",
+        ));
+    }
     query("DELETE FROM classes WHERE id=?")
         .bind(id)
         .execute(&mut *tx)

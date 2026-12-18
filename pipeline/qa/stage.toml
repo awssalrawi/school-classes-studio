@@ -1,0 +1,5 @@
+kind = "claude"
+agent = "criteria-reviewer"
+inputs = ["video.mp4", "captions.vtt"]
+outputs = ["qa.json"]
+timeoutSec = 60
