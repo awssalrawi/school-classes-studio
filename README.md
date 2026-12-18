@@ -30,11 +30,15 @@ Keep secrets in `.env.local`. Never commit it or `.env`.
 
 ## Book ingest and curriculum planning
 
-Upload a text PDF to a draft class. The server queues a background job and resumes interrupted jobs on startup. It saves UTF-8 text in `pages/NNNN.txt` and headings in `book-structure.json` under the PDF storage key without its `.pdf` suffix. It uses bookmarks first, then Arabic and English heading patterns and relative font sizes. Image-only scans need OCR before upload. On Linux, install `poppler-utils`.
+Upload a text PDF to a draft class. The server queues a background job and resumes interrupted jobs on startup. It saves UTF-8 text in `pages/NNNN.txt` and headings in `book-structure.json` under the PDF storage key without its `.pdf` suffix. It looks for printed contents in the first 12 pages, then falls back to PDF bookmarks and finally to Arabic and English heading patterns and relative font sizes. It checks lesson titles within three pages of the printed number to account for front matter. Ingest requires a text layer and does no OCR. On Linux, install `poppler-utils`.
 
-The server runs `claude -p --agent curriculum-planner` with the class details, outlines and page text for the class’s books. Only upload material you can share with Claude. Temporary inputs and outputs live under `data/work/`. The server validates both files and retries invalid output once. It saves the draft and coverage together, then sends `plan_ready` through `GET /api/events`. Read the result at `GET /api/classes/{id}/plan`. For `ingest_failed`, check the server log and `GET /api/classes/{id}/books` for job status and any extracted headings.
+Poppler renders every page at 150 DPI under `books/<bookId>/images/NNNN.png` in the configured storage root. The images preserve figures and superscripts. When available, `books/<bookId>/toc.txt` identifies the contents images and includes the normalized text. The planner can check ambiguous Arabic spellings against those images.
+
+The server runs `claude -p --agent curriculum-planner` with the class details, outlines, contents, page text and images for the class’s books. Only upload material you can share with Claude. Temporary inputs and outputs live under `data/work/`. The server validates both files and retries invalid output once. It saves the draft and coverage together, then sends `plan_ready` through `GET /api/events`. Read the result at `GET /api/classes/{id}/plan`. For `ingest_failed`, check the server log and `GET /api/classes/{id}/books` for job status and any extracted headings.
 
 The standard tests use a local planner double. Run `cargo test --locked -p school-server --test api live_planner -- --ignored --nocapture` to send the two synthetic fixtures through the signed-in agent. This uses your Claude account.
+
+To check the local Intermediate 1 maths PDF at `data/books/كتاب الرياضيات اول متوسط.pdf`, run `cargo test --locked -p school-server --lib real_maths_book -- --ignored`. This test stages the book under `data/work/`, verifies page ranges and all 196 PNGs, and removes its temporary files. It runs without Claude or changes to the school database.
 
 ## Local API
 

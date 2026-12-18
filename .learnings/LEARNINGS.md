@@ -16,9 +16,10 @@ Entry format:
 ```
 
 ## 2026-12-18 Real school PDFs: text layer yes, OCR no, images needed
-- Category / Area / Status: knowledge_gap / curriculum / pending
+- Category / Area / Status: knowledge_gap / curriculum / resolved
 - What happened: The Iraqi Intermediate 1 maths book has a text layer but no outline. Poppler text reverses lam-alef, mirrors brackets, scatters diacritics and loses superscripts; heading heuristics found 419 noisy headings. Tesseract ara+eng was worse on maths. The contents page parsed cleanly into 7 chapters and 40 lessons.
 - What to do next time: parse the contents page first, normalize Arabic, and give content agents the page images.
+- The second contents page has no repeated label, and a lesson spans two lines. Follow consecutive dotted entries and join wrapped titles before computing ranges. Keep ambiguous plain lam-alef sequences for visual review.
 - Promoted to: BUILD_PLAN Phase 3.1, pipeline/curriculum/prompt.md
 
 ## 2026-12-18 Preserve Arabic reading order in PDF text

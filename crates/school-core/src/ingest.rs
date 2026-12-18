@@ -7,9 +7,13 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::domain::{BookStructure, Heading};
 
+mod contents;
+
 pub struct ExtractedBook {
     pub pages: Vec<String>,
     pub structure: BookStructure,
+    /// One-based PDF page numbers for the planner’s contents reference.
+    pub contents_pages: Vec<u32>,
 }
 
 fn text(path: &Path, mode: &str) -> io::Result<String> {
@@ -48,7 +52,46 @@ fn logical_text(raw: &str) -> String {
             _ => result.push(ch),
         }
     }
-    result
+    normalize_arabic(&result)
+}
+
+fn normalize_arabic(text: &str) -> String {
+    // In mixed-direction headings Poppler may emit the closing bracket
+    // before the section number, or invert both brackets around a phrase.
+    static NUMBER: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?:\[[\p{M} \t]*\]|\][ \t]*\[)[ \t]*(\p{Nd}+(?:[-.–]\p{Nd}+)*)").unwrap()
+    });
+    static SPACING: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(\[\p{Nd}+(?:[-.–]\p{Nd}+)*\])(\p{Arabic})").unwrap());
+    static CHAPTER: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(الفصل|الوحدة)\s*\(\s*:\)\s*(\p{Nd}+)").unwrap());
+    static PARENS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\)([\p{Arabic}][^()\n]*)\(").unwrap());
+    static SQUARE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\]([\p{Arabic}][^\[\]\n]*)\[").unwrap());
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        let trimmed = line.trim();
+        if !trimmed.is_empty()
+            && trimmed
+                .chars()
+                .all(|c| c.is_whitespace() || unicode_normalization::char::is_combining_mark(c))
+        {
+            continue;
+        }
+        // Only the unambiguous forms. Plain ال may be a definite article.
+        let line = line
+            .replace("األ", "الأ")
+            .replace("اإل", "الإ")
+            .replace("اآل", "الآ");
+        let line = NUMBER.replace_all(&line, "[$1]");
+        let line = SPACING.replace_all(&line, "$1 $2");
+        let line = CHAPTER.replace_all(&line, "$1 ($2): ");
+        let line = PARENS.replace_all(&line, "($1)");
+        let line = SQUARE.replace_all(&line, "[$1]");
+        out.push_str(&line);
+    }
+    out
 }
 
 pub fn extract(path: &Path) -> io::Result<ExtractedBook> {
@@ -59,12 +102,20 @@ pub fn extract(path: &Path) -> io::Result<ExtractedBook> {
     if pages.len() != count || !pages.iter().any(|p| p.chars().any(char::is_alphanumeric)) {
         return Err(io::Error::other("Missing readable PDF page text"));
     }
+    let (contents, contents_pages) = contents::parse(&pages);
+    if let Some(structure) = contents {
+        return Ok(ExtractedBook {
+            pages,
+            structure,
+            contents_pages,
+        });
+    }
     let mut headings = vec![];
     if let Ok(toc) = pdf.get_toc() {
         for entry in toc.toc {
             let title = logical_text(entry.title.trim());
             let page = entry.page as u32;
-            if !title.is_empty() && (1..=count as u32).contains(&page) {
+            if !title.is_empty() && !title.contains('�') && (1..=count as u32).contains(&page) {
                 headings.push((entry.level as u32, title, page));
             }
         }
@@ -75,7 +126,11 @@ pub fn extract(path: &Path) -> io::Result<ExtractedBook> {
         headings.sort_by_key(|h| h.2);
         tree(headings, count as u32)
     };
-    Ok(ExtractedBook { pages, structure })
+    Ok(ExtractedBook {
+        pages,
+        structure,
+        contents_pages,
+    })
 }
 
 // A visual-order line and its logical text have the same characters. Use
@@ -148,7 +203,7 @@ pub fn detect_headings(pages: &[String], bbox: &str) -> io::Result<BookStructure
     let mut entries = vec![];
     for (page, line, height) in lines {
         let title = line.split_whitespace().collect::<Vec<_>>().join(" ");
-        if title.chars().count() > 140 {
+        if title.contains('�') || title.chars().count() > 140 {
             continue;
         }
         let level = if CHAPTER.is_match(&title) {
@@ -224,6 +279,23 @@ mod tests {
         assert_eq!(
             logical_text("\u{202b}ﺍﻟﻔﺼﻞ\u{202c} x² 12.5"),
             "الفصل x² 12.5"
+        );
+    }
+
+    #[test]
+    fn arabic_normalization_keeps_ambiguous_letters_and_equations() {
+        let raw =
+            "األعداد اإلحصاء اآلن المعادالت\nُ ّ  ِ\nالدرس []1-1 )التخمين( ][ ٢-١\n10⁶ (x+1) [1-2]";
+        assert_eq!(
+            logical_text(raw),
+            "الأعداد الإحصاء الآن المعادالت\nالدرس [1-1] (التخمين) [٢-١]\n10⁶ (x+1) [1-2]"
+        );
+        let pages = ["Chapter �\nLesson �".into()];
+        assert!(
+            detect_headings(&pages, "<doc><page/></doc>")
+                .unwrap()
+                .0
+                .is_empty()
         );
     }
 

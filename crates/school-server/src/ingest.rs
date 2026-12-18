@@ -4,6 +4,7 @@ use std::{
     collections::BTreeMap,
     fs, io,
     path::{Path, PathBuf},
+    process::Command,
     time::Duration,
 };
 
@@ -151,7 +152,9 @@ async fn run(
         let dir = work.path().join("books").join(book.id.to_string());
         let storage = app.storage.clone();
         let pages = book.pages;
-        let structure = spawn_blocking(move || stage(&storage, &key, &dir, pages)).await??;
+        let book_id = book.id;
+        let structure =
+            spawn_blocking(move || stage(&storage, &key, &dir, book_id, pages)).await??;
         query("UPDATE books SET structure_json=? WHERE id=? AND storage_key=?")
             .bind(Json(structure))
             .bind(book.id)
@@ -186,12 +189,17 @@ async fn run(
     Ok(())
 }
 
-fn stage(storage: &LocalStorage, key: &str, dir: &Path, count: u32) -> Result<BookStructure> {
+fn stage(
+    storage: &LocalStorage,
+    key: &str,
+    dir: &Path,
+    book_id: u32,
+    count: u32,
+) -> Result<BookStructure> {
     fs::create_dir_all(dir.join("pages"))?;
     let pdf = dir.join("source.pdf");
     io::copy(&mut storage.open_file(key)?, &mut fs::File::create(&pdf)?)?;
     let book = extract(&pdf).context("Could not extract PDF text and headings")?;
-    fs::remove_file(pdf)?;
     ensure!(book.pages.len() == count as usize, "Page count changed");
     let prefix = key.strip_suffix(".pdf").context("Invalid PDF key")?;
     let save = |name: &str, data: &[u8]| -> Result<()> {
@@ -206,5 +214,144 @@ fn stage(storage: &LocalStorage, key: &str, dir: &Path, count: u32) -> Result<Bo
         "book-structure.json",
         &serde_json::to_vec_pretty(&book.structure)?,
     )?;
+    render_pages(storage, &pdf, dir, book_id, count)?;
+    let toc_key = format!("books/{book_id}/toc.txt");
+    let mut toc = String::new();
+    for page in book.contents_pages {
+        toc.push_str(&format!(
+            "PDF page {page} (images/{page:04}.png)\n{}\n\n",
+            book.pages[page as usize - 1].trim()
+        ));
+    }
+    if !toc.is_empty() {
+        fs::write(dir.join("toc.txt"), &toc)?;
+        storage.put(&toc_key, PutSource::Bytes(toc.as_bytes()))?;
+    } else if let Err(e) = storage.delete(&toc_key)
+        && e.kind() != io::ErrorKind::NotFound
+    {
+        return Err(e.into());
+    }
     Ok(book.structure)
+}
+
+fn render_pages(
+    storage: &LocalStorage,
+    pdf: &Path,
+    dir: &Path,
+    book_id: u32,
+    count: u32,
+) -> Result<()> {
+    let images = dir.join("images");
+    fs::create_dir_all(&images)?;
+    let output = Command::new("pdftoppm")
+        .args(["-r", "150", "-png"])
+        .arg(pdf)
+        .arg(images.join("page"))
+        .output()
+        .context("Could not launch pdftoppm")?;
+    ensure!(
+        output.status.success(),
+        "Page rendering failed ({})",
+        output.status
+    );
+    fs::remove_file(pdf)?;
+    // Poppler pads suffixes to the width of the last page. Use the same
+    // four-digit names as the text files, including for short books.
+    let width = count.to_string().len();
+    let prefix = format!("books/{book_id}");
+    for n in 1..=count {
+        let path = images.join(format!("{n:04}.png"));
+        fs::rename(images.join(format!("page-{n:0width$}.png")), &path)
+            .with_context(|| format!("Missing rendered page {n}"))?;
+        storage.put(
+            &format!("{prefix}/images/{n:04}.png"),
+            PutSource::Path(&path),
+        )?;
+    }
+    // Book row IDs can be reused after a class deletion. Only prune
+    // numbered render outputs beyond this book's last page.
+    let folder = format!("{prefix}/images/");
+    for key in storage.list(&folder)? {
+        if let Some(n) = key
+            .strip_prefix(&folder)
+            .and_then(|s| s.strip_suffix(".png"))
+            .and_then(|s| s.parse::<u32>().ok())
+            && n > count
+            && key == format!("{folder}{n:04}.png")
+        {
+            storage.delete(&key)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "requires the local Intermediate 1 maths PDF under data/books"]
+    fn real_maths_book() -> Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let source = root.join("books/كتاب الرياضيات اول متوسط.pdf");
+        fs::create_dir_all(root.join("work"))?;
+        let scratch = tempfile::Builder::new()
+            .prefix("real-book-")
+            .tempdir_in(root.join("work"))?;
+        let storage = LocalStorage::new(scratch.path())?;
+        let key = "books/1/source.pdf";
+        storage.put(key, PutSource::Path(&source))?;
+        let dir = scratch.path().join("planner/books/1");
+        let book = stage(&storage, key, &dir, 1, 196)?;
+        let chapters = &book.0;
+        assert_eq!(chapters.len(), 7);
+        assert_eq!(chapters.iter().map(|c| c.children.len()).sum::<usize>(), 40);
+        assert_eq!(chapters[0].page_start, 7);
+        assert_eq!(chapters.last().unwrap().page_end, 196);
+        // Printed pre-test, lesson and chapter test starts on PDF pages 4–5.
+        // The final exercises remain within the last chapter, outside its lessons.
+        let starts: &[&[u32]] = &[
+            &[7, 8, 12, 16, 20, 24, 28, 30],
+            &[32, 33, 37, 41, 45, 49, 53, 57],
+            &[59, 60, 64, 68, 72, 76, 80],
+            &[82, 83, 87, 91, 95, 99, 103],
+            &[105, 106, 110, 114, 118, 122, 126, 128],
+            &[130, 131, 135, 139, 143, 147, 151, 155],
+            &[157, 158, 162, 166, 170, 174, 178, 182],
+        ];
+        for (i, chapter) in chapters.iter().enumerate() {
+            let pages = starts[i];
+            assert_eq!(chapter.page_start, pages[0]);
+            assert_eq!(
+                chapter.page_end,
+                starts.get(i + 1).map_or(196, |next| next[0] - 1)
+            );
+            assert_eq!(chapter.children.len(), pages.len() - 2);
+            for (lesson, pair) in chapter.children.iter().zip(pages[1..].windows(2)) {
+                assert_eq!((lesson.page_start, lesson.page_end), (pair[0], pair[1] - 1));
+            }
+            for h in std::iter::once(chapter).chain(&chapter.children) {
+                assert!(
+                    chapter.page_start <= h.page_start
+                        && h.page_start <= h.page_end
+                        && h.page_end <= chapter.page_end
+                );
+                for bad in ["�", "األ", "اإل", "اآل", "[]", "[ ]", "]["] {
+                    assert!(!h.title.contains(bad), "{}", h.title);
+                }
+            }
+        }
+        let toc = fs::read_to_string(dir.join("toc.txt"))?;
+        assert_eq!(toc.as_bytes(), storage.get("books/1/toc.txt")?);
+        assert!(toc.contains("images/0004.png") && toc.contains("images/0005.png"));
+        assert_eq!(storage.list("books/1/images/")?.len(), 196);
+        for n in 1..=196 {
+            let key = format!("images/{n:04}.png");
+            let image = storage.get(&format!("books/1/{key}"))?;
+            assert!(image.starts_with(b"\x89PNG\r\n\x1a\n"));
+            assert!(image.ends_with(b"IEND\xaeB\x60\x82"));
+            assert_eq!(image, fs::read(dir.join(key))?);
+        }
+        Ok(())
+    }
 }
