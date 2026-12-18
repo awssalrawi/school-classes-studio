@@ -28,6 +28,13 @@
       "format": "uint32",
       "minimum": 0
     },
+    "skippedRanges": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PageRange"
+      }
+    },
     "status": {
       "$ref": "#/$defs/PlanStatus"
     },
@@ -138,6 +145,14 @@
             }
           ]
         },
+        "currentVersionId": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
         "error": {
           "type": [
             "string",
@@ -207,7 +222,8 @@
       "type": "string",
       "enum": [
         "video",
-        "practice"
+        "practice",
+        "chapter_review"
       ]
     },
     "ItemStatus": {
@@ -217,7 +233,33 @@
         "active",
         "done",
         "failed",
-        "needs_review"
+        "in_review",
+        "changes_requested"
+      ]
+    },
+    "PageRange": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pageEnd": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pageStart": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "bookId",
+        "pageStart",
+        "pageEnd"
       ]
     },
     "Part": {

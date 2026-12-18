@@ -4,6 +4,7 @@
   "type": "string",
   "enum": [
     "video",
-    "practice"
+    "practice",
+    "chapter_review"
   ]
 }

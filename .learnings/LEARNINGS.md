@@ -15,6 +15,11 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-18 Exercise SQLite upgrades with existing child rows
+- Category / Area / Status: best_practice / backend / resolved
+- What happened: Expanding the item status constraint required rebuilding the table. SQLite retargets dependent foreign keys on rename, so dropping the old parent too early could discard jobs and feedback.
+- What to do next time: Copy dependent rows before dropping the old tables. Test a populated upgrade, foreign key checks and cascading deletion in addition to fresh installs.
+
 ## 2026-12-18 Reserve database and scratch paths in local storage
 - Category / Area / Status: best_practice / backend / resolved
 - What happened: The default storage root also contains SQLite files and the scratch directory. A recursive listing of every file would expose both as media objects.

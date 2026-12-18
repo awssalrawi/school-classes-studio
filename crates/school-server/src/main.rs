@@ -1,6 +1,7 @@
 use std::{env, io, path::Path};
 
-use axum::Router;
+use school_core::{db, storage::LocalStorage};
+use school_server::Studio;
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
 
@@ -26,7 +27,9 @@ fn main() -> io::Result<()> {
 #[tokio::main]
 async fn serve(port: u16) -> io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
-    let app = Router::new().fallback_service(ServeDir::new(WEB_ROOT));
+    let pool = db::open("data/school.db").await.map_err(io::Error::other)?;
+    let studio = Studio::new(pool, LocalStorage::from_env()?, "docs/VIDEO_CRITERIA.md");
+    let app = studio.router().fallback_service(ServeDir::new(WEB_ROOT));
     println!(
         "School Classes Studio is listening at http://{}",
         listener.local_addr()?

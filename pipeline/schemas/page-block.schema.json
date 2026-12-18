@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PageBlock",
+  "description": "Stable block IDs are the targets of section-pinned review notes.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "heading"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "text",
+        "level"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "paragraph"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "text"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Term"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "keyTerms"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "terms"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "formula": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "rule"
+        },
+        "units": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "text"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "alt": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/FigureSource"
+        },
+        "type": {
+          "type": "string",
+          "const": "figure"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "source",
+        "alt"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "workedExample"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "prompt",
+        "steps"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "correction": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mistake": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "commonMistake"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "mistake",
+        "correction"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "bullets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "summary"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "bullets"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string"
+        },
+        "bookPage": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "choices": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/QuestionKind"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "solution": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "question"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "kind",
+        "prompt",
+        "answer",
+        "solution",
+        "bookPage"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "videoEmbed"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "key"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "callout"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "text"
+      ]
+    }
+  ],
+  "$defs": {
+    "FigureSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "svg": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "svg"
+            }
+          },
+          "required": [
+            "type",
+            "svg"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "atSec": {
+              "type": "number",
+              "format": "double"
+            },
+            "type": {
+              "type": "string",
+              "const": "frame"
+            }
+          },
+          "required": [
+            "type",
+            "atSec"
+          ]
+        }
+      ]
+    },
+    "QuestionKind": {
+      "type": "string",
+      "enum": [
+        "mcq",
+        "fill",
+        "short",
+        "problem"
+      ]
+    },
+    "Term": {
+      "type": "object",
+      "properties": {
+        "definition": {
+          "type": "string"
+        },
+        "term": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "definition"
+      ]
+    }
+  }
+}
