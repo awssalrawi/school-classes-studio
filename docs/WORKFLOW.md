@@ -6,7 +6,7 @@
 | `crates/`, `apps/web/`, `pipeline/*/stage.toml`, `pipeline/schemas/` | Codex | open PRs for text and content |
 | `pipeline/*/prompt.md`, `.claude/agents/` | Claude | review |
 | `docs/VIDEO_CRITERIA.md`, `common/styles/`, `common/brand/` | Claude | propose changes in a PR |
-| `engines/hyperframes/`, `engines/blender/` (look and scenes) | Claude | add runners and CLI wrappers |
+| `engines/hyperframes/`, `engines/blender/`, `engines/pages/` (look, scenes, templates) | Claude | add runners and CLI wrappers |
 | `engines/aivideo/` | Codex (API client), Claude (prompts) | — |
 | `.claude/skills/` | Claude | — |
 | `.agents/skills/`, `.github/`, CI | Codex | — |

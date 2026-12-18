@@ -1,4 +1,4 @@
-# Video Criteria (v1, 2026-12-17)
+# Video Criteria (v2, 2026-12-18)
 
 The standard every lesson video and practice file must meet. The `criteria-reviewer` agent checks each rule by its ID. When the user gives feedback, add it to the log at the bottom, turn it into a rule (new ID or edited rule), and bump the version. Never delete a rule silently: mark it `retired` with the date.
 
@@ -37,19 +37,30 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 - **F1** Narration −16 LUFS integrated, peaks ≤ −1 dBTP. Music bed ≥ 18 dB under narration, or none.
 - **F2** Soft SFX only on reveals; never over narration words.
 
-## G. Practice files
-- **G1** One practice file per part (or as the plan says), 8–15 questions, mixed: multiple choice, fill-in, short answer, and for maths/science at least 3 problems with worked solutions.
-- **G2** Questions only from the part's book pages and videos. Answers at the end, with the book page for each.
-- **G3** Same language rule as D1. Arabic files are RTL.
+## G. Pages (lesson, practice, chapter review)
+The pages exist so a student can learn the whole subject from this course alone. If a student read only the pages and watched only the videos, they must be ready for the school exam on that book.
+- **G1 Lesson page (one per video).** Sections in order: goal (1 line) → the video → explanation in short sections (≤ 120 words each) → key terms with plain definitions → rules/formulas boxed, with units and when to use them → at least one diagram for science and maths → 2+ worked examples, every step shown and explained → common mistakes (2–4) → summary (3–6 bullets) → quick self-check (3–5 questions, answers hidden behind "Show answer"). The page covers **everything** on the item's book pages, including what the 4-minute video had to leave out.
+- **G2 Practice page (one per part, or as the plan says).** 8–15 questions, easy → hard, mixed: multiple choice (instant check), fill-in, short answer, and for maths/science at least 3 multi-step problems. Every question has a full worked solution behind "Show solution" and the book page it comes from. Include the book's own exercise style.
+- **G3 Chapter review page (one per chapter).** One-screen summary of each part, a term and formula sheet, and a chapter test (15–25 questions, exam style) with worked answers.
+- **G4 Accuracy.** Rules C1–C4 apply to every page. Every question is answerable from the book pages of that part or chapter.
+- **G5 Look.** One self-contained HTML file per page from the `engines/pages/` templates: blue house style, subject accent, generous spacing, readable at 18 px body, max line length about 70 characters, high contrast, print-friendly, works on a phone. Arabic pages `dir="rtl"`; maths and formulas render with KaTeX and stay left-to-right inside Arabic text.
+- **G6 Language.** Same rule as D1; Modern Standard Arabic, short sentences, speaks to the student as "you".
 
 ## H. Quality gate (automatic, before publish)
 - **H1** ffprobe: duration ≤ 240 s, 1080p, audio present, no silent gap > 2 s.
 - **H2** Contact sheet (1 frame / 10 s) checked by `criteria-reviewer` for text overflow, unshaped Arabic, empty frames and wrong colours.
-- **H3** A failed gate triggers one automatic fix; a second failure marks the item `needs_review` and the class moves on the next night.
+- **H3** A failed gate triggers one automatic fix; a second failure still sends the item to review, with the QA warnings shown to the user.
+
+## R. Review and improvement
+- **R1** No item is done until the user approves it. Every generated version goes to the Review inbox.
+- **R2** A change request re-runs only the stages the notes touch and makes a new version; the old version is kept.
+- **R3** A note marked "apply to all future videos" becomes a proposed rule here. Once the user accepts it, it gets an ID, the version goes up, and a line is added to the feedback log.
+- **R4** Before writing a new item, the agents read the feedback log's last 20 lines as well as the rules.
 
 ---
 
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2026-12-18 · — · Review every item before done; attachments are styled HTML pages complete enough to study from alone · v2 (G rewritten, R added, H3 changed)
 - 2026-12-17 · — · Initial criteria from the project brief (≤ 4 min, mostly 2D, 3D for physics theory and biology) · v1
