@@ -1,0 +1,33 @@
+{
+  "name": "School Classes Studio",
+  "colors": {
+    "primary": "#2563EB",
+    "primaryDark": "#1D4ED8",
+    "primaryTint": "#EFF6FF",
+    "ink": "#0F172A",
+    "muted": "#475569",
+    "line": "#E2E8F0",
+    "background": "#F8FAFC",
+    "success": "#16A34A",
+    "warning": "#D97706",
+    "danger": "#DC2626"
+  },
+  "subjectAccents": {
+    "math": "#2563EB",
+    "physics": "#7C3AED",
+    "chemistry": "#0891B2",
+    "biology": "#16A34A",
+    "arabic": "#B45309",
+    "english": "#DB2777",
+    "islamic": "#0F766E",
+    "social": "#EA580C",
+    "computer": "#4F46E5",
+    "other": "#475569"
+  },
+  "fonts": {
+    "arabic": "IBM Plex Sans Arabic",
+    "latin": "Inter",
+    "math": "KaTeX_Main"
+  },
+  "radius": 16
+}

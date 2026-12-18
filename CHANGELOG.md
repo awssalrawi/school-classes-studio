@@ -2,6 +2,13 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-18 [claude] Page templates and page prompts (Phase 6a)
+- `engines/pages/`: one minijinja template for lesson, practice and chapter review pages, house CSS (blue, RTL/LTR, print, mobile), small JS (KaTeX render, MCQ check, score, saved progress), `labels.json`, and the render contract in README (variables, filters, inlined KaTeX and fonts).
+- Samples from the real Intermediate 1 maths book: lesson [1-1-2] Powers and a practice page, both valid against `page.schema.json`; previewed with Chromium at desktop and phone width (about 0.9 MB per page with fonts and KaTeX inlined).
+- Prompts: `pipeline/lesson-page-writer/`, `practice-writer/`, `review-writer/`, `page-check/`; agents point to them.
+- `common/brand/brand.json`: palette, subject accents, fonts.
+- Hand-off for Codex: Phase 6a can render real pages; register the `rich` and `svg` filters as the README says.
+
 ## 2026-12-19 [codex] Phase 5 dashboard (PR #10)
 - Built Overview, School, Class, Review inbox, Item review, Video criteria and Settings in `apps/web`. Added generated domain types at the API boundary, SSE refresh, local Inter and IBM Plex Sans Arabic fonts, dark mode, Motion transitions and reduced motion.
 - Adapted Button, Dialog and Switch from the [shadcn/ui New York v4 registry](https://ui.shadcn.com/r/styles/new-york-v4/button.json). Added the curriculum tree, book upload, draft editing, coverage checks, nightly timeline, version comparison, feedback pins and proposal decisions.
