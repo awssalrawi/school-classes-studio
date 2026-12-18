@@ -20,6 +20,7 @@ pub struct Draft {
 }
 #[derive(Deserialize)]
 struct Node<T> {
+    id: Option<u32>,
     title: String,
     order: Option<u32>,
     #[serde(flatten)]
@@ -129,10 +130,36 @@ pub async fn save(
     Json(input): Json<Draft>,
 ) -> Result<Json<CurriculumPlan>> {
     let mut tx = app.write().await?;
-    if classes::load(&mut tx, id).await?.status != ClassStatus::Draft {
+    insert(&mut tx, id, input, None).await?;
+    let result = tree(&mut tx, id).await?;
+    tx.commit().await?;
+    Ok(Json(result))
+}
+
+pub(super) async fn insert_planned(
+    db: &mut SqliteConnection,
+    planned: crate::planner::Planned,
+) -> anyhow::Result<()> {
+    let class = planned.plan.class_id;
+    // Project onto the same editable fields as PUT. SQLite owns versions,
+    // timestamps, statuses and all persistent identifiers.
+    let draft = serde_json::from_value(serde_json::to_value(planned.plan)?)?;
+    insert(db, class, draft, Some(planned.coverage))
+        .await
+        .map_err(|e| anyhow::anyhow!(e.1))
+}
+
+async fn insert(
+    db: &mut SqliteConnection,
+    id: u32,
+    input: Draft,
+    supplied: Option<Vec<Coverage>>,
+) -> Result<()> {
+    let mut remap = HashMap::new();
+    if classes::load(db, id).await?.status != ClassStatus::Draft {
         return Err(conflict("An approved plan is frozen"));
     }
-    let books = book_sizes(&mut tx, id).await?;
+    let books = book_sizes(db, id).await?;
     let plan: u32 = query_scalar(
         "INSERT INTO plans(class_id,version)
         SELECT ?,coalesce(max(version),0)+1 FROM plans WHERE class_id=?
@@ -140,7 +167,7 @@ pub async fn save(
     )
     .bind(id)
     .bind(id)
-    .fetch_one(&mut *tx)
+    .fetch_one(&mut *db)
     .await?;
     // A save is a new snapshot. Only server-assigned IDs may appear in the coverage map.
     let mut ranges = BTreeMap::<(u32, u32, u32, Vec<String>), Vec<u32>>::new();
@@ -150,7 +177,7 @@ pub async fn save(
                 .bind(plan)
                 .bind(ch.order.unwrap_or(index as u32 + 1))
                 .bind(nonempty(&ch.title)?)
-                .fetch_one(&mut *tx)
+                .fetch_one(&mut *db)
                 .await?;
         for (index, p) in ch.body.parts.into_iter().enumerate() {
             let part: u32 =
@@ -158,7 +185,7 @@ pub async fn save(
                     .bind(chapter)
                     .bind(p.order.unwrap_or(index as u32 + 1))
                     .bind(nonempty(&p.title)?)
-                    .fetch_one(&mut *tx)
+                    .fetch_one(&mut *db)
                     .await?;
             for (index, item) in p.body.items.into_iter().enumerate() {
                 if item.body.book_refs.is_empty() {
@@ -174,10 +201,19 @@ pub async fn save(
                 .bind(nonempty(&item.title)?)
                 .bind(nonempty(&item.body.goal)?)
                 .bind(SqlJson(&item.body.book_refs))
-                .fetch_one(&mut *tx)
+                .fetch_one(&mut *db)
                 .await?;
+                if supplied.is_some() {
+                    let temp = item.id.ok_or_else(|| bad("Missing temporary item ID"))?;
+                    if remap.insert(temp, item_id).is_some() {
+                        return Err(bad("Duplicate temporary item ID"));
+                    }
+                }
                 for r in item.body.book_refs {
                     check_range(&books, r.book_id, r.page_start, r.page_end)?;
+                    if supplied.is_some() {
+                        continue;
+                    }
                     let ids = ranges
                         .entry((r.book_id, r.page_start, r.page_end, r.heading_path))
                         .or_default();
@@ -188,35 +224,57 @@ pub async fn save(
             }
         }
     }
-    for ((book, start, end, path), ids) in ranges {
-        query(
-            "INSERT INTO coverage(plan_id,book_id,page_start,page_end,heading_path,item_ids_json)
-            VALUES(?,?,?,?,?,?)",
-        )
-        .bind(plan)
-        .bind(book)
-        .bind(start)
-        .bind(end)
-        .bind(SqlJson(path))
-        .bind(SqlJson(ids))
-        .execute(&mut *tx)
-        .await?;
-    }
-    for r in input.skipped_ranges {
+    let rows = if let Some(mut rows) = supplied {
+        // A planner row may describe a finer range than the item references.
+        // Keep its original heading path, split boundaries and membership.
+        for row in &mut rows {
+            for id in &mut row.item_ids {
+                *id = *remap
+                    .get(id)
+                    .ok_or_else(|| bad("Unknown temporary item ID"))?;
+            }
+        }
+        rows
+    } else {
+        ranges
+            .into_iter()
+            .map(
+                |((book_id, page_start, page_end, heading_path), item_ids)| Coverage {
+                    plan_id: plan,
+                    book_id,
+                    page_start,
+                    page_end,
+                    heading_path,
+                    item_ids,
+                    skipped: false,
+                },
+            )
+            .chain(input.skipped_ranges.into_iter().map(|r| Coverage {
+                plan_id: plan,
+                book_id: r.book_id,
+                page_start: r.page_start,
+                page_end: r.page_end,
+                heading_path: vec![],
+                item_ids: vec![],
+                skipped: true,
+            }))
+            .collect()
+    };
+    for r in rows {
         check_range(&books, r.book_id, r.page_start, r.page_end)?;
-        query(
-            "INSERT INTO coverage(plan_id,book_id,page_start,page_end,skipped) VALUES(?,?,?,?,1)",
-        )
+        query("INSERT INTO coverage(plan_id,book_id,page_start,page_end,heading_path,item_ids_json,skipped)
+            VALUES(?,?,?,?,?,?,?)")
         .bind(plan)
         .bind(r.book_id)
         .bind(r.page_start)
         .bind(r.page_end)
-        .execute(&mut *tx)
+        .bind(SqlJson(r.heading_path))
+        .bind(SqlJson(r.item_ids))
+        .bind(r.skipped)
+        .execute(&mut *db)
         .await?;
     }
-    let result = tree(&mut tx, id).await?;
-    tx.commit().await?;
-    Ok(Json(result))
+    Ok(())
 }
 
 async fn report(db: &mut SqliteConnection, plan: &CurriculumPlan) -> Result<CoverageReport> {

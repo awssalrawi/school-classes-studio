@@ -21,6 +21,11 @@ Entry format:
 - What to do next time: parse the contents page first, normalize Arabic, and give content agents the page images.
 - Promoted to: BUILD_PLAN Phase 3.1, pipeline/curriculum/prompt.md
 
+## 2026-12-18 Preserve Arabic reading order in PDF text
+- Category / Area / Status: best_practice / curriculum / resolved
+- What happened: Poppler returned Arabic presentation forms and direction controls around a numbered heading. Removing just the controls joined the section number to the title.
+- What to do next time: Use layout text for reading order and bounding boxes for size. Test mixed direction headings and normalize only Arabic presentation forms so mathematical superscripts survive.
+
 ## 2026-12-18 Exercise SQLite upgrades with existing child rows
 - Category / Area / Status: best_practice / backend / resolved
 - What happened: Expanding the item status constraint required rebuilding the table. SQLite retargets dependent foreign keys on rename, so dropping the old parent too early could discard jobs and feedback.

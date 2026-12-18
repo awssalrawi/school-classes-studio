@@ -218,7 +218,7 @@ pub async fn upload(
     let (name, bytes) = pdf.ok_or_else(|| bad("Missing PDF file"))?;
     let title = title.unwrap_or(name);
     let title = nonempty(&title)?;
-    // Read the page count for coverage. Text extraction and planning belong to Phase 3.
+    // Read the page count for coverage. Extraction runs after the upload commits.
     let (bytes, count) = blocking(move || {
         let doc = lopdf::Document::load_mem(&bytes).map_err(|_| bad("Invalid PDF"))?;
         let count = doc.get_pages().len();
@@ -258,5 +258,6 @@ pub async fn upload(
         return Err(err.into());
     }
     app.events.emit("progress", id, None, "ingest", 0, "queued");
+    app.ingest.notify_one();
     Ok((StatusCode::CREATED, Json(book)))
 }
