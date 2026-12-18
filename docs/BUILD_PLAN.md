@@ -184,4 +184,4 @@ Implement `S3Storage` (aws-sdk-s3), a `school migrate-storage` command that copi
 | Phase 2a | `page` block schema proposal (Codex owns the final types) |
 | Phase 3 | done: `pipeline/curriculum/prompt.md` (with coverage), agent `curriculum-planner`, examples in `pipeline/curriculum/examples/` |
 | Phase 6a | prompts for lesson page, practice and chapter review; page templates in `engines/pages/` with one sample of each; `common/brand/brand.json` |
-| Phase 6b/6c | prompts for script, criteria-check, route, scene-specs, lesson page, practice, chapter review, feedback-triage; page templates in `engines/pages/` (lesson, practice, review) with one sample of each; `common/brand/brand.json`; 2–3 lesson style cards in `common/styles/`; voices in `common/sound/voices/`; HyperFrames lesson templates in `engines/hyperframes/`; Blender science scene kit in `engines/blender/` |
+| Phase 6b/6c | prompts for script, criteria-check, route, scene-specs, feedback-triage; 2–3 lesson style cards in `common/styles/`; voices in `common/sound/voices/`; HyperFrames lesson templates in `engines/hyperframes/`; Blender science scene kit in `engines/blender/` |
