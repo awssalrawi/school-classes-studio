@@ -1,5 +1,6 @@
 //! The pipeline is intentionally opt-in until real executors are available.
 //! Each version has its own durable work prefix, including intermediate files.
+mod aivideo;
 mod context;
 mod media;
 mod pages;

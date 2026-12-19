@@ -26,7 +26,7 @@ school-classes-studio/
 │   │   └── kits/<subject>/<template-id>/  # scene.html + slots.schema.json + example.json (Claude)
 │   ├── blender/                    # 3D science scenes (Python run inside Blender); kit/ = reusable models
 │   ├── pages/                      # lesson/practice/review page templates (HTML+CSS+JS, minijinja)
-│   └── aivideo/                    # optional Higgsfield / MiniMax clips (off until chosen)
+│   └── aivideo/                    # optional clip prompts (MiniMax client in school-server/src/runner/aivideo.rs)
 ├── common/                         # shared by every video
 │   ├── brand/                      # brand.json (blue palette), fonts/, logo
 │   ├── styles/                     # lesson video style cards
@@ -62,7 +62,7 @@ Grade (1–6; stage intermediate|preparatory; number 1–3)
 - **Class status:** `draft` (no approved plan) → `ready` (plan approved) → `running` (started) ⇄ `paused` → `complete`.
 
 ## 3. Pipeline for one item
-Choose `PIPELINE_MODE=video` for Phase 6b, `PIPELINE_MODE=pages` for Phase 6a or `PIPELINE_MODE=stub` for a placeholder run. Item kind determines the ordered stages. Each `pipeline/<stage>/stage.toml` declares the executor kind, agent, relative inputs and outputs, and `timeoutSec`. Page stages expand `{page}` to `lesson`, `practice` or `review`. Every attempt updates `jobs` and sends SSE progress. Each version has its own directory under the item, tracked by `pipeline_runs`. Stage logs include input and output checksums for recovery. The stub check stages support `stubQaWarnings` for tests.
+Choose `PIPELINE_MODE=video` for Phases 6b and 6c, `PIPELINE_MODE=pages` for Phase 6a or `PIPELINE_MODE=stub` for a placeholder run. Item kind determines the ordered stages. Each `pipeline/<stage>/stage.toml` declares the executor kind, agent, relative inputs and outputs, and `timeoutSec`. Page stages expand `{page}` to `lesson`, `practice` or `review`. Every attempt updates `jobs` and sends SSE progress. Each version has its own directory under the item, tracked by `pipeline_runs`. Stage logs include input and output checksums for recovery. The stub check stages support `stubQaWarnings` for tests.
 
 Every stage writes its files into the item's work folder `data/outputs/<grade>/<branch>/<class>/<chapter>/<part>/<item>/` and the runner tracks progress in the DB (stage, percent, log).
 
@@ -87,10 +87,17 @@ A **chapter_review** item runs: context (whole chapter + approved pages) → `re
 
 #### Phase 6b executor contracts
 
-- `runner/video.rs` stages inputs in `data/work` and validates against the generated contracts in `pipeline/schemas`. Each `video-route` scene has ordered `lines`, a `templateId`, `slots` and an optional `engine` (HTML only). Each script line appears exactly once. Routes search `engines/hyperframes/kits/<subject>/<template>` and then `common`. Optional `kits/subjects.json` maps English subject names to directory names. Mathematics defaults to `math`, Arabic and English to `language`.
+- `runner/video.rs` stages inputs in `data/work` and validates against the generated contracts in `pipeline/schemas`. Each `video-route` scene has ordered `lines`, a `templateId`, `slots` and an optional `engine` (defaults to HTML). Each script line appears exactly once. Routes search `engines/hyperframes/kits/<subject>/<template>` and then `common`. Optional `kits/subjects.json` maps English subject names to directory names. Mathematics defaults to `math`, Arabic and English to `language`.
 - Each kit supplies a self-contained `scene.html` and `slots.schema.json`. The deterministic builder exposes `slots`, `timing` (absolute line and word times in seconds), `start`, `duration`, `language` and `brand` as MiniJinja variables and `window.SCENE`. Use `duration` for the composition length and subtract `start` for local times. Template scenes require no scene-writing calls. A single `custom` scene with a reason can use the scene writer. Its text elements use fractional coordinates and local start and duration values. The runner logs the missing template in `.learnings/FEATURE_REQUESTS.md`.
 - `runner/media.rs` measures decoded audio, saves per-word alignment, renders each scene through HyperFrames and assembles the ordered video, normalized narration, optional bed, poster and WebVTT sidecar. QA uses ffprobe, FFmpeg silence detection and an H2 review of `contact.jpg`. A rejected script or visual gate gets one correction pass. Remaining issues go to review.
 - In video mode `feedback-triage` receives prior JSON files and timed or pinned notes. Its ordered stage list and instructions drive selective regeneration. Global notes receive editable proposals. Unchanged stages copy verified artifacts into the next version.
+
+#### Phase 6c scene engines
+
+- A subject template may declare `{"engine":"blender"}` or `{"engine":"aivideo"}` in `template.json`. The route records the engine and must agree with a declared value. A `blender:motion` ID also selects the subject's `motion` template. Keep `scene.html` transparent for overlays. Slots still require validation against the template schema.
+- Science scenes require a reason explaining why depth matters. The builder saves `scene.json` next to the overlay with model (template basename), frame count, slots, timing and brand. The headless runner loads only repository code in `engines/blender/kit/<model>.py`. Its `build(scene, spec)` sets the camera and animates frames 1 through `spec["frames"]`. Blender writes 1080p PNGs at 30 fps in temporary storage. FFmpeg composites a HyperFrames ProRes 4444 overlay. A missing model gives a pale placeholder under the overlay and a review warning. A missing HTML kit retains the whole-video stub.
+- The optional MiniMax client in `crates/school-server/src/runner/aivideo.rs` requires the saved Settings switch and a local key. Only `slots.prompt` goes into the text-to-video request. The version stores the task ID for polling on retries. AI clips use the same overlay compositor.
+- Before rendering, the builder checks E2 and E3 against the narration timeline. QA measures frames with ffprobe for each non-HTML scene and the assembled video. The 3D limit is 40%. Real-world AI b-roll is limited to 6 seconds per clip and 20% overall.
 
 ### 3a. Pages (HTML attachments)
 - Claude writes **structured JSON** (`*.page.json`, schema in `pipeline/schemas/`), never raw HTML. Blocks: `heading`, `paragraph`, `keyTerms`, `rule` (formula/law, LaTeX allowed), `figure` (SVG drawn by Claude or a frame from the video), `workedExample` (steps), `commonMistake`, `summary`, `question` (mcq | fill | short | problem; answer; worked solution; book page), `videoEmbed`, `callout`.

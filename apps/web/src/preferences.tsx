@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "./components/ui/button";
+import { Switch } from "./components/ui/switch";
 import { label, useAction, useData, type Settings } from "./api";
 import { Fade, Header, State, Status } from "./ui";
 import type { CriteriaProposal } from "./types/generated";
@@ -240,7 +241,6 @@ export function SettingsPage() {
             {(
               [
                 ["ElevenLabs", data.providers.elevenLabs],
-                ["AI video", data.providers.higgsfield || data.providers.minimax],
                 ["Higgsfield", data.providers.higgsfield],
                 ["MiniMax", data.providers.minimax],
               ] as const
@@ -253,6 +253,20 @@ export function SettingsPage() {
             <p>
               Availability reflects keys configured in your local environment. Restart the server
               after changes.
+            </p>
+            <label className="between">
+              AI video via MiniMax
+              <Switch
+                checked={data.aiVideoEnabled}
+                disabled={save.isPending || (!data.aiVideoEnabled && !data.providers.minimax)}
+                onCheckedChange={(aiVideoEnabled) =>
+                  save.mutate({ path: "/settings", method: "PUT", data: { aiVideoEnabled } })
+                }
+              />
+            </label>
+            <p>
+              Allows paid real-world clips up to six seconds each, covering at most 20% of a video.
+              {!data.providers.minimax && " Configure MINIMAX_API_KEY in .env.local to enable."}
             </p>
           </section>
           <section className="card padded stack">
