@@ -501,6 +501,12 @@ async fn settings_reject_bad_times_and_read_only_fields_without_partial_writes()
     let app = TestApp::new().await;
     let before = app.get("/api/settings").await;
     assert!(before["providers"]["elevenLabs"].is_boolean());
+    assert_eq!(before["aiVideoEnabled"], false);
+    for flag in [true, false] {
+        app.request("PUT", "/api/settings", json!({"aiVideoEnabled":flag}), 200)
+            .await;
+        assert_eq!(app.get("/api/settings").await["aiVideoEnabled"], flag);
+    }
     app.request("PUT", "/api/settings", json!({"nightlyAt":"25:00"}), 400)
         .await;
     app.request(

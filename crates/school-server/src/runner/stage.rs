@@ -42,21 +42,18 @@ pub(super) struct Completed {
 }
 
 impl Stage {
-    fn load(root: &Path, name: &str, kind: ItemKind) -> Result<(Self, String)> {
-        Self::load_with(root, name, kind, |key| std::env::var_os(key))
-    }
-
     fn load_with(
         root: &Path,
         name: &str,
         kind: ItemKind,
+        has_blender: bool,
         lookup: impl FnOnce(&str) -> Option<std::ffi::OsString>,
     ) -> Result<(Self, String)> {
         let source = std::fs::read_to_string(root.join(name).join("stage.toml"))?;
         let page = super::page_name(kind);
         let source = source.replace("{page}", page);
         let mut stage: Self = toml::from_str(&source)?;
-        if name == "render" && stage.agent == "blender" {
+        if name == "render" && (has_blender || stage.agent == "blender") {
             stage.timeout_sec = stage
                 .blender_timeout_sec
                 .context("Missing Blender timeout")?;
@@ -198,17 +195,26 @@ impl Work<'_> {
         let executor = Executor::select(self, name);
         let real = executor != Executor::Stub;
         let force = real && payload.is_some();
+        let has_blender = name == "render"
+            && executor == Executor::Video
+            && self
+                .route()?
+                .scenes
+                .iter()
+                .any(|s| s.engine.as_deref() == Some("blender"));
         for attempt in 1..=2 {
             let mut transcript = Transcript::default();
-            let definition = Stage::load(&self.pipeline.root, name, self.kind).and_then(
-                |(mut stage, source)| {
+            let definition =
+                Stage::load_with(&self.pipeline.root, name, self.kind, has_blender, |key| {
+                    std::env::var_os(key)
+                })
+                .and_then(|(mut stage, source)| {
                     if executor == Executor::Video {
                         self.video_files(name, &mut stage.inputs, &mut stage.outputs)?;
                     }
                     let inputs = self.digest(&self.prefix, &stage.inputs)?;
                     Ok((stage, format!("{executor:?}\n{source}\n{inputs}")))
-                },
-            );
+                });
             if attempt == 1
                 && !force
                 && let Ok((stage, input)) = &definition
@@ -378,7 +384,7 @@ mod tests {
             ("qa", 900),
         ] {
             assert_eq!(
-                Stage::load_with(&root, name, ItemKind::Video, |_| None)
+                Stage::load_with(&root, name, ItemKind::Video, false, |_| None)
                     .unwrap()
                     .0
                     .timeout_sec,
@@ -387,7 +393,7 @@ mod tests {
             );
         }
         let check = |v: &str| {
-            Stage::load_with(&root, "page-check", ItemKind::Video, |k| {
+            Stage::load_with(&root, "page-check", ItemKind::Video, false, |k| {
                 assert_eq!(k, "STAGE_TIMEOUT_PAGE_CHECK");
                 Some(v.into())
             })
@@ -395,20 +401,13 @@ mod tests {
         assert_eq!(check("300").unwrap().0.timeout_sec, 300);
         assert!(check("0").is_err());
         assert!(check("-1").is_err());
-        let tmp = tempfile::tempdir().unwrap();
-        std::fs::create_dir(tmp.path().join("render")).unwrap();
-        std::fs::write(
-            tmp.path().join("render/stage.toml"),
-            std::fs::read_to_string(root.join("render/stage.toml"))
-                .unwrap()
-                .replace("hyperframes", "blender"),
-        )
-        .unwrap();
         let render = |v: Option<&str>| {
-            Stage::load_with(tmp.path(), "render", ItemKind::Video, |_| v.map(Into::into))
-                .unwrap()
-                .0
-                .timeout_sec
+            Stage::load_with(&root, "render", ItemKind::Video, true, |_| {
+                v.map(Into::into)
+            })
+            .unwrap()
+            .0
+            .timeout_sec
         };
         assert_eq!(render(None), 10800);
         assert_eq!(render(Some("77")), 77);

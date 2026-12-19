@@ -27,6 +27,7 @@ try {
       ...process.env,
       PATH: site + ":" + process.env.PATH,
       PIPELINE_MODE: "stub",
+      MINIMAX_API_KEY: "fixture",
       SERVER_PORT: String(port),
       STORAGE_ROOT: "data",
     },
@@ -93,6 +94,12 @@ try {
   await page.getByText("User-approved rules").click();
   await page.getByText(/U\d+ Allow a longer pause after examples/).waitFor();
   await link("Settings");
+  const ai = page.getByRole("switch", { name: "AI video via MiniMax" });
+  assert.equal(await ai.isChecked(), false);
+  for (const checked of [true, false]) {
+    await ai.click();
+    await page.getByRole("switch", { name: "AI video via MiniMax", checked }).waitFor();
+  }
   await page.getByLabel("Review backlog limit").fill("3");
   await click("Save settings");
   await page.getByText("Schedule saved").waitFor();

@@ -2,6 +2,12 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-19 [codex] Phase 6c scene engines (PR #16)
+- Added headless Blender rendering with the three-hour timeout, transparent HyperFrames overlays and a per-scene fallback warning for missing science models. Enforced E2 and E3 before rendering and in measured video QA.
+- Added an off-by-default Settings switch and MiniMax b-roll client with resumable task polling. Covered the switch, provider lifecycle, engine selection and frame limits in tests.
+- Tested Blender 5.3, HyperFrames and FFmpeg on a temporary physics fixture. The 3D scene used 30 of 90 frames. The production science kit is still absent. No paid AI clip was generated.
+- Hand-off for Claude — add trusted model builders in `engines/blender/kit/` and matching transparent subject templates per ARCHITECTURE §3.
+
 ## 2026-12-19 [codex] Phase 6b template video runner (PR #15)
 - Added opt-in `PIPELINE_MODE=video` and generated script, route, custom scene, check and revision schemas. Added kit slot validation, ordered line coverage, a one-custom-scene limit and deterministic HTML building.
 - Added ElevenLabs `eleven_v4` narration with word timings, HyperFrames CLI rendering, FFmpeg assembly, captions and posters, ffprobe and silence checks, and contact-sheet review. Connected lesson media and timed feedback to versioned outputs and criteria proposals.
