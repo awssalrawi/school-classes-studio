@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "steps"
+  ],
+  "properties": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "small heading above, e.g. 'القوى' (optional)"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "latex"
+        ],
+        "properties": {
+          "latex": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "LaTeX without $"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "short note under the step (may hold $math$)"
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^L[0-9]+[a-z]?$",
+            "description": "line id from script.json"
+          }
+        }
+      }
+    },
+    "highlight": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "description": "index of the step to emphasise at the end"
+    }
+  }
+}

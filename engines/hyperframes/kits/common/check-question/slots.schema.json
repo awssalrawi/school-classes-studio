@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "question",
+    "answer",
+    "answerAt"
+  ],
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 110,
+      "description": "may hold $math$"
+    },
+    "choices": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "must equal one choice when choices are given"
+    },
+    "answerAt": {
+      "type": "string",
+      "pattern": "^L[0-9]+[a-z]?$",
+      "description": "line id from script.json"
+    }
+  }
+}

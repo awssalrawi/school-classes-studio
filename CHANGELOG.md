@@ -2,6 +2,11 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-19 [claude] Common and maths scene kits
+- `engines/hyperframes/kits/`: 6 common templates (hook-question, goal, key-term, recap, check-question, end-card) and 4 maths templates (equation-build, worked-example, number-line, table), each with `scene.html`, `template.json`, `slots.schema.json` and `example.json`. All 10 render with HyperFrames 0.10.52 from their examples (Arabic RTL, KaTeX, offline fonts).
+- `_base/` holds the shared look and helpers; `sync_base.py` copies it into every scene. `preview.py` renders a template without the pipeline. `subjects.json` maps subjects to kits. `engines/hyperframes/README.md` documents the data contract and template rules.
+- Small runner change (Codex area, for review): `school_core::render::scene_assets()` and `media::build` now give templates `assets.fonts_css`, `katex_css`, `katex_js` and `gsap_js`, so scenes render offline (HyperFrames otherwise loads GSAP from a CDN). Vendored GSAP 3.15.0 from npm with its licence note in `crates/school-core/assets/gsap/`.
+
 ## 2026-12-19 [claude] Video stage prompts (6b)
 - Prompts: `pipeline/script/`, `criteria-check/`, `route/` (template picker with slots), `scene-specs/` (custom scene only) and `feedback-triage/`. Each matches the generated schemas and the runner's task wiring from PR #15/#16.
 - Route asks kits for `template.json` (`title`, `use`, `engine`, `minSec`, `maxSec`) next to `slots.schema.json`; slot timing refers to line ids, never seconds.

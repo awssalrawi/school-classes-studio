@@ -1,0 +1,7 @@
+{
+  "title": "Check question",
+  "use": "One quick question the student answers in their head, then the answer is revealed (beat check). Optional choices.",
+  "engine": "html",
+  "minSec": 5,
+  "maxSec": 15
+}

@@ -152,6 +152,16 @@ fn svg(source: &str) -> Html {
     Html::from_safe_string(safe)
 }
 
+/// Offline fonts and KaTeX for video scene templates (`assets.*` in kit `scene.html`).
+pub fn scene_assets() -> Value {
+    json!({
+        "fonts_css": include_str!(concat!(env!("OUT_DIR"), "/fonts.css")),
+        "katex_css": include_str!(concat!(env!("OUT_DIR"), "/katex.css")),
+        "katex_js": include_str!("../assets/katex/katex.min.js"),
+        "gsap_js": include_str!("../assets/gsap/gsap.min.js"),
+    })
+}
+
 pub fn render_page(project: &Path, page: &Page, meta: &Value) -> io::Result<String> {
     let dir = project.join("engines/pages");
     let mut env = Environment::new();

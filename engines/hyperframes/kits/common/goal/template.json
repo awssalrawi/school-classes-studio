@@ -1,0 +1,7 @@
+{
+  "title": "Lesson goal",
+  "use": "'In this lesson you will…' (beat goal). One sentence.",
+  "engine": "html",
+  "minSec": 3,
+  "maxSec": 8
+}

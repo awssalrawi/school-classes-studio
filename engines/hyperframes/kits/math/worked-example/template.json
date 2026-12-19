@@ -1,0 +1,7 @@
+{
+  "title": "Worked example",
+  "use": "A book example solved step by step: the problem on top, steps appear one per line, answer boxed (beat example).",
+  "engine": "html",
+  "minSec": 8,
+  "maxSec": 25
+}

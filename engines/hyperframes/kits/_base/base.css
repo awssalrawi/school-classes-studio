@@ -1,0 +1,20 @@
+/* Shared look for every kit scene. Edit here, then run: python3 engines/hyperframes/kits/sync_base.py */
+:root{--primary:{{ brand.colors.primary }};--primary-dark:{{ brand.colors.primaryDark }};--tint:{{ brand.colors.primaryTint }};--ink:{{ brand.colors.ink }};--muted:{{ brand.colors.muted }};--line:{{ brand.colors.line }};--bg:{{ brand.colors.background }};--ok:{{ brand.colors.success }};--warn:{{ brand.colors.warning }};--radius:{{ brand.radius }}px}
+html,body{margin:0;background:var(--bg)}
+#root{position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic','Inter',sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0}
+.bar{position:absolute;top:0;inset-inline:0;height:14px;background:var(--accent,var(--primary))}
+.safe{position:absolute;top:96px;bottom:150px;inset-inline:96px;display:flex;flex-direction:column;justify-content:center;gap:40px}
+.label{font-size:40px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
+.title{font-size:84px;font-weight:700;line-height:1.25}
+.big{font-size:104px;font-weight:700;line-height:1.2}
+.text{font-size:56px;font-weight:500;line-height:1.5}
+.small{font-size:40px;color:var(--muted);line-height:1.4}
+.card{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:40px 56px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.chip{display:inline-block;background:var(--tint);color:var(--primary-dark);border-radius:999px;padding:10px 32px;font-size:40px;font-weight:600}
+.hl{color:var(--accent,var(--primary))}
+.ok{color:var(--ok)}
+.katex{direction:ltr;unicode-bidi:isolate;font-size:1.05em}
+.math{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.center{text-align:center;align-items:center}
+.row{display:flex;gap:32px;align-items:center}

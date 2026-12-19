@@ -182,7 +182,12 @@ pub(super) fn build(source: &str, data: &Value) -> Result<String> {
     let mut env = minijinja::Environment::new();
     env.set_undefined_behavior(minijinja::UndefinedBehavior::Strict);
     env.set_auto_escape_callback(|_| minijinja::AutoEscape::Html);
-    let source = env.render_str(source, data)?;
+    // Kit templates get offline fonts and KaTeX as `assets`; window.SCENE stays data only.
+    let mut scope = data.clone();
+    if let Some(map) = scope.as_object_mut() {
+        map.insert("assets".into(), school_core::render::scene_assets());
+    }
+    let source = env.render_str(source, &scope)?;
     let payload = serde_json::to_string(data)?.replace('<', "\\u003c");
     let script = format!("<script>window.SCENE={payload};</script>");
     if let Some((head, body)) = source.split_once("<head>") {

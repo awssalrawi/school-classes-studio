@@ -1,0 +1,7 @@
+{
+  "title": "Recap list",
+  "use": "2–4 short points that sum up the lesson (beat recap). Each point appears with its line.",
+  "engine": "html",
+  "minSec": 5,
+  "maxSec": 20
+}

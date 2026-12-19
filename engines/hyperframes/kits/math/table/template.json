@@ -1,0 +1,7 @@
+{
+  "title": "Table",
+  "use": "A small table from the book (values, patterns, comparisons). Rows appear one by one; one cell can be highlighted.",
+  "engine": "html",
+  "minSec": 5,
+  "maxSec": 25
+}

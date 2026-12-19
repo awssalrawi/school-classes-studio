@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head><meta charset="utf-8">
+<!-- Kit template: math/table. Data contract: engines/hyperframes/README.md -->
+<style>{{ assets.fonts_css|safe }}</style>
+<style>{{ assets.katex_css|safe }}</style>
+<script>{{ assets.gsap_js|safe }}</script>
+<script>{{ assets.katex_js|safe }}</script>
+<style>
+/* BASE-CSS:START */
+/* Shared look for every kit scene. Edit here, then run: python3 engines/hyperframes/kits/sync_base.py */
+:root{--primary:{{ brand.colors.primary }};--primary-dark:{{ brand.colors.primaryDark }};--tint:{{ brand.colors.primaryTint }};--ink:{{ brand.colors.ink }};--muted:{{ brand.colors.muted }};--line:{{ brand.colors.line }};--bg:{{ brand.colors.background }};--ok:{{ brand.colors.success }};--warn:{{ brand.colors.warning }};--radius:{{ brand.radius }}px}
+html,body{margin:0;background:var(--bg)}
+#root{position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic','Inter',sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0}
+.bar{position:absolute;top:0;inset-inline:0;height:14px;background:var(--accent,var(--primary))}
+.safe{position:absolute;top:96px;bottom:150px;inset-inline:96px;display:flex;flex-direction:column;justify-content:center;gap:40px}
+.label{font-size:40px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
+.title{font-size:84px;font-weight:700;line-height:1.25}
+.big{font-size:104px;font-weight:700;line-height:1.2}
+.text{font-size:56px;font-weight:500;line-height:1.5}
+.small{font-size:40px;color:var(--muted);line-height:1.4}
+.card{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:40px 56px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.chip{display:inline-block;background:var(--tint);color:var(--primary-dark);border-radius:999px;padding:10px 32px;font-size:40px;font-weight:600}
+.hl{color:var(--accent,var(--primary))}
+.ok{color:var(--ok)}
+.katex{direction:ltr;unicode-bidi:isolate;font-size:1.05em}
+.math{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.center{text-align:center;align-items:center}
+.row{display:flex;gap:32px;align-items:center}
+/* BASE-CSS:END */
+#root{--accent:{{ brand.subjectAccents.math }}}
+table{border-collapse:separate;border-spacing:0;background:#fff;border:2px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:52px}
+th{background:var(--tint);color:var(--primary-dark);font-weight:700;padding:22px 56px}
+td{padding:20px 56px;border-top:2px solid var(--line);text-align:center}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="scene" data-start="0" data-duration="{{ duration }}" data-width="1920" data-height="1080">
+<div id="stage" class="clip" data-start="0" data-duration="{{ duration }}" data-track-index="1">
+<div class="bar"></div>
+<div class="safe center">
+  <div id="label" class="label"></div>
+  <table id="tb"><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table>
+</div>
+</div>
+</div>
+<script>
+/* BASE-JS:START */
+/* Shared helpers for every kit scene. Edit here, then run: python3 engines/hyperframes/kits/sync_base.py */
+const S = window.SCENE, D = S.duration, SL = S.slots;
+const tl = gsap.timeline({ paused: true });
+/* Local time (s) of a line id; f = 0 start, 1 end. Unknown ids fall back to `dflt`. Always leaves 0.3 s before the end. */
+function at(id, f, dflt) {
+  const l = S.timing.find(x => x.id === id);
+  const t = l ? (l.start - S.start) + (f || 0) * (l.end - l.start) : (dflt === undefined ? 0 : dflt);
+  return Math.min(Math.max(0, t), Math.max(0, D - 0.3));
+}
+/* Start time of the n-th line in this scene (0-based), for slots without explicit ids. */
+function nth(n) { const l = S.timing[Math.min(n, S.timing.length - 1)]; return l ? at(l.id) : 0; }
+/* Fill an element with plain text where $...$ parts become KaTeX. Never uses innerHTML for content. */
+function rich(el, text) {
+  el.textContent = "";
+  String(text == null ? "" : text).split(/(\$[^$]+\$)/).forEach(part => {
+    if (part.length > 2 && part[0] === "$" && part[part.length - 1] === "$") {
+      const span = document.createElement("span"); span.className = "math";
+      katex.render(part.slice(1, -1), span, { throwOnError: false, output: "html" });
+      el.appendChild(span);
+    } else if (part) el.appendChild(document.createTextNode(part));
+  });
+  return el;
+}
+function tex(el, src, display) { katex.render(String(src), el, { throwOnError: false, displayMode: !!display, output: "html" }); el.classList.add("math"); return el; }
+function make(tag, cls, parent) { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+/* Calm entrance (E6): fade and rise, 0.5 s. */
+function enter(target, t, dy) { tl.fromTo(target, { opacity: 0, y: dy === undefined ? 24 : dy }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, t); }
+function mark(target, t) { tl.fromTo(target, { color: "inherit", scale: 1 }, { color: "var(--accent, var(--primary))", scale: 1.06, duration: 0.4, ease: "power2.out" }, t); }
+/* BASE-JS:END */
+if (SL.label) rich(document.getElementById("label"), SL.label); else document.getElementById("label").remove();
+SL.headers.forEach(h => rich(make("th", "", document.getElementById("head")), h));
+enter("#tb", 0, 16);
+const body = document.getElementById("body");
+SL.rows.forEach((r, i) => {
+  const tr = make("tr", "", body);
+  SL.headers.forEach((_, c) => rich(make("td", "", tr), r.cells[c] === undefined ? "" : r.cells[c]));
+  tl.fromTo(tr.children, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.08 }, r.at ? at(r.at, 0.1 + 0.25 * SL.rows.filter((x, k) => k < i && x.at === r.at).length) : nth(i) + 0.3);
+});
+if (SL.highlight && body.children[SL.highlight.row] && body.children[SL.highlight.row].children[SL.highlight.col]) {
+  const cell = body.children[SL.highlight.row].children[SL.highlight.col];
+  tl.to(cell, { backgroundColor: "#DBEAFE", color: "#1D4ED8", duration: 0.4 }, SL.highlight.at ? at(SL.highlight.at, 0.5) : D - 1.5);
+}
+window.__timelines["scene"] = tl;
+</script>
+</body>
+</html>
