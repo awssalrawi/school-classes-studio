@@ -2,6 +2,10 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-19 [claude] Sky blue palette
+- Awss asked for a lighter, sky-like blue that is easier on the eye (pushed straight to main at Awss's request). Primary #0284C7, dark #0369A1, tint #E0F2FE, background #F5FAFF in `common/brand/brand.json`, `engines/pages/` (CSS, template default, samples), the maths kit table highlight, the renderer default accent and the dashboard theme (`apps/web/src/style.css`, subject palette).
+- Text contrast: #0284C7 is 4.1:1 on white (AA for large and bold text); body text and links use #0369A1 (5.9:1).
+
 ## 2026-12-19 [claude] Common and maths scene kits
 - `engines/hyperframes/kits/`: 6 common templates (hook-question, goal, key-term, recap, check-question, end-card) and 4 maths templates (equation-build, worked-example, number-line, table), each with `scene.html`, `template.json`, `slots.schema.json` and `example.json`. All 10 render with HyperFrames 0.10.52 from their examples (Arabic RTL, KaTeX, offline fonts).
 - `_base/` holds the shared look and helpers; `sync_base.py` copies it into every scene. `preview.py` renders a template without the pipeline. `subjects.json` maps subjects to kits. `engines/hyperframes/README.md` documents the data contract and template rules.

@@ -1,7 +1,7 @@
 /* School Classes Studio pages. Blue house style; logical properties so RTL and LTR share one sheet. */
 :root {
-  --blue: #2563EB; --blue-dark: #1D4ED8; --blue-tint: #EFF6FF; --ink: #0F172A; --muted: #475569;
-  --line: #E2E8F0; --bg: #F8FAFC; --card: #FFFFFF; --green: #16A34A; --green-tint: #F0FDF4;
+  --blue: #0284C7; --blue-dark: #0369A1; --blue-tint: #E0F2FE; --ink: #0F172A; --muted: #475569;
+  --line: #DCEAF5; --bg: #F5FAFF; --card: #FFFFFF; --green: #16A34A; --green-tint: #F0FDF4;
   --red: #DC2626; --red-tint: #FEF2F2; --amber: #D97706; --amber-tint: #FFFBEB;
   --radius: 16px; --shadow: 0 1px 2px rgb(15 23 42 / .04), 0 4px 16px rgb(15 23 42 / .06);
   --font: "IBM Plex Sans Arabic", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;

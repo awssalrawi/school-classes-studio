@@ -42,7 +42,7 @@ import {
 import { accent, Fade, Header, Kind, Progress, State, Subject } from "./ui";
 import type { Class, CurriculumPlan, Item } from "./types/generated";
 
-const palette = ["#2563eb", "#7c3aed", "#0d9488", "#e46a16", "#db2777", "#0284c7"];
+const palette = ["#0284c7", "#7c3aed", "#0d9488", "#e46a16", "#db2777", "#4f46e5"];
 export function NewClass({ branchId }: { branchId?: number }) {
   const [open, setOpen] = useState(false);
   const { branches } = useSchool();

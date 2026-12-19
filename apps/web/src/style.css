@@ -4,12 +4,12 @@
 @import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 @custom-variant dark (&:where(.dark, .dark *));
 :root {
-  --primary: #2563eb;
-  --hover: #1d4ed8;
-  --link: #1d55cc;
-  --tint: #eff6ff;
+  --primary: #0284c7;
+  --hover: #0369a1;
+  --link: #0369a1;
+  --tint: #e0f2fe;
   --background: white;
-  --canvas: #f6f8fc;
+  --canvas: #f4f9fe;
   --foreground: #16243d;
   --muted: #596982;
   --border: #e1e7f0;
@@ -28,8 +28,8 @@
   --muted: #b1c0d8;
   --border: #2e405c;
   --input: #516685;
-  --link: #92baff;
-  --tint: #213961;
+  --link: #7dd3fc;
+  --tint: #0c3a5a;
   --green: #59deb2;
   --amber: #ffcd78;
   --purple: #ceabff;
@@ -140,7 +140,7 @@ svg {
   letter-spacing: -0.15px;
 }
 [data-slot="button"][data-variant="default"] {
-  box-shadow: 0 2px 4px #2563eb26;
+  box-shadow: 0 2px 4px #0284c726;
 }
 [data-slot="dialog-content"],
 .badge,

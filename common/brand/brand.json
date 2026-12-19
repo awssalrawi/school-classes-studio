@@ -1,19 +1,19 @@
 {
   "name": "School Classes Studio",
   "colors": {
-    "primary": "#2563EB",
-    "primaryDark": "#1D4ED8",
-    "primaryTint": "#EFF6FF",
+    "primary": "#0284C7",
+    "primaryDark": "#0369A1",
+    "primaryTint": "#E0F2FE",
     "ink": "#0F172A",
     "muted": "#475569",
-    "line": "#E2E8F0",
-    "background": "#F8FAFC",
+    "line": "#DCEAF5",
+    "background": "#F5FAFF",
     "success": "#16A34A",
     "warning": "#D97706",
     "danger": "#DC2626"
   },
   "subjectAccents": {
-    "math": "#2563EB",
+    "math": "#0284C7",
     "physics": "#7C3AED",
     "chemistry": "#0891B2",
     "biology": "#16A34A",

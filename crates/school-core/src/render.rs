@@ -171,7 +171,7 @@ pub fn render_page(project: &Path, page: &Page, meta: &Value) -> io::Result<Stri
     let asset = |name: &str| fs::read_to_string(dir.join(name));
     let template = asset("page.html.j2")?;
     let labels: Value = serde_json::from_str(&asset("labels.json")?)?;
-    let accent = meta["accent"].as_str().unwrap_or("#2563EB");
+    let accent = meta["accent"].as_str().unwrap_or("#0284C7");
     if accent.len() != 7
         || !accent.starts_with('#')
         || !accent[1..].bytes().all(|b| b.is_ascii_hexdigit())
