@@ -1,0 +1,143 @@
+{#- School Classes Studio page template (minijinja / Jinja2).
+    Contract: engines/pages/README.md. One file renders lesson, practice and chapter_review pages. -#}
+{%- set t = labels[page.language] if page.language in labels else labels["en"] -%}
+<!DOCTYPE html>
+<html lang="{{ page.language }}" dir="{{ 'rtl' if page.language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }} · {{ meta.subject }}</title>
+<style>{{ assets.fonts_css | safe }}</style>
+<style>{{ assets.katex_css | safe }}</style>
+<style>{{ assets.page_css | safe }}</style>
+<style>:root { --accent: {{ meta.accent | default("#2563EB") }}; }</style>
+</head>
+<body class="kind-{{ page.kind }}">
+<header class="hero">
+  <div class="hero-inner">
+    <p class="crumbs">{{ meta.subject }} · {{ meta.grade }}{% if meta.branch %} · {{ meta.branch }}{% endif %}</p>
+    <p class="kind-chip">{{ t[page.kind] }}</p>
+    <h1>{{ page.title | rich }}</h1>
+    {%- if meta.chapter %}<p class="where">{{ meta.chapter }}{% if meta.part %} · {{ meta.part }}{% endif %}</p>{% endif %}
+    {%- if meta.pages %}<p class="where">{{ t.book_pages }} {{ meta.pages }}</p>{% endif %}
+  </div>
+</header>
+
+<nav class="toc no-print" aria-label="{{ t.contents }}">
+  <strong>{{ t.contents }}</strong>
+  <ol>
+  {%- for b in page.blocks if b.type == "heading" and b.level <= 2 %}
+    <li><a href="#{{ b.id }}">{{ b.text | rich }}</a></li>
+  {%- endfor %}
+  </ol>
+  {%- if page.kind != "lesson" %}
+  <p class="score" data-score hidden><span data-score-text></span></p>
+  {%- endif %}
+</nav>
+
+<main class="page">
+{%- set qn = namespace(n=0) %}
+{%- for b in page.blocks %}
+  {%- if b.type == "heading" %}
+  <h{{ [b.level + 1, 4] | min }} id="{{ b.id }}" class="block heading" data-block="{{ b.id }}">{{ b.text | rich }}</h{{ [b.level + 1, 4] | min }}>
+
+  {%- elif b.type == "paragraph" %}
+  <p id="{{ b.id }}" class="block paragraph" data-block="{{ b.id }}">{{ b.text | rich }}</p>
+
+  {%- elif b.type == "callout" %}
+  <aside id="{{ b.id }}" class="block callout" data-block="{{ b.id }}"><span class="icon" aria-hidden="true">💡</span><div>{{ b.text | rich }}</div></aside>
+
+  {%- elif b.type == "keyTerms" %}
+  <section id="{{ b.id }}" class="block card terms" data-block="{{ b.id }}">
+    <h3 class="card-title">{{ t.key_terms }}</h3>
+    <dl>
+    {%- for term in b.terms %}
+      <div class="term"><dt>{{ term.term | rich }}</dt><dd>{{ term.definition | rich }}</dd></div>
+    {%- endfor %}
+    </dl>
+  </section>
+
+  {%- elif b.type == "rule" %}
+  <section id="{{ b.id }}" class="block card rule" data-block="{{ b.id }}">
+    <h3 class="card-title">{{ t.rule }}</h3>
+    <p>{{ b.text | rich }}</p>
+    {%- if b.formula %}<div class="formula" dir="ltr">$${{ b.formula }}$$</div>{% endif %}
+    {%- if b.units %}<p class="units">{{ t.units }}: {{ b.units | rich }}</p>{% endif %}
+  </section>
+
+  {%- elif b.type == "figure" %}
+  <figure id="{{ b.id }}" class="block figure" data-block="{{ b.id }}">
+    {%- if b.source.type == "svg" %}
+    <div class="svg" role="img" aria-label="{{ b.alt }}">{{ b.source.svg | svg }}</div>
+    {%- elif frames[b.id] %}
+    <img src="{{ frames[b.id] }}" alt="{{ b.alt }}">
+    {%- endif %}
+    <figcaption>{{ b.alt | rich }}</figcaption>
+  </figure>
+
+  {%- elif b.type == "workedExample" %}
+  <section id="{{ b.id }}" class="block card example" data-block="{{ b.id }}">
+    <h3 class="card-title">{{ t.example }}</h3>
+    <p class="prompt">{{ b.prompt | rich }}</p>
+    <ol class="steps">
+    {%- for s in b.steps %}<li>{{ s | rich }}</li>{% endfor %}
+    </ol>
+  </section>
+
+  {%- elif b.type == "commonMistake" %}
+  <section id="{{ b.id }}" class="block card mistake" data-block="{{ b.id }}">
+    <h3 class="card-title">{{ t.mistake }}</h3>
+    <p class="wrong"><span aria-hidden="true">✗</span> {{ b.mistake | rich }}</p>
+    <p class="right"><span aria-hidden="true">✓</span> {{ b.correction | rich }}</p>
+  </section>
+
+  {%- elif b.type == "summary" %}
+  <section id="{{ b.id }}" class="block card summary" data-block="{{ b.id }}">
+    <h3 class="card-title">{{ t.summary }}</h3>
+    <ul>{% for s in b.bullets %}<li>{{ s | rich }}</li>{% endfor %}</ul>
+  </section>
+
+  {%- elif b.type == "videoEmbed" %}
+  <section id="{{ b.id }}" class="block video no-print" data-block="{{ b.id }}">
+    {%- if videos[b.key] %}
+    <video controls preload="metadata" src="{{ videos[b.key] }}"{% if posters[b.key] %} poster="{{ posters[b.key] }}"{% endif %}>
+      {%- if captions[b.key] %}<track kind="captions" srclang="{{ page.language }}" src="{{ captions[b.key] }}" default>{% endif %}
+    </video>
+    {%- else %}<p class="video-missing">{{ t.video_soon }}</p>{% endif %}
+  </section>
+
+  {%- elif b.type == "question" %}
+  {%- set qn.n = qn.n + 1 %}
+  <section id="{{ b.id }}" class="block card question q-{{ b.kind }}" data-block="{{ b.id }}" data-question data-kind="{{ b.kind }}"{% if b.kind == "mcq" %} data-answer="{{ b.answer }}"{% endif %}>
+    <h3 class="card-title"><span class="qnum">{{ qn.n }}</span> {{ t["q_" ~ b.kind] }}</h3>
+    <p class="prompt">{{ b.prompt | rich }}</p>
+    {%- if b.kind == "mcq" and b.choices %}
+    <div class="choices" role="group">
+      {%- for c in b.choices %}
+      <button type="button" class="choice" data-choice="{{ c }}">{{ c | rich }}</button>
+      {%- endfor %}
+    </div>
+    <p class="feedback" aria-live="polite" data-feedback></p>
+    {%- endif %}
+    <details class="solution">
+      <summary>{{ t.show_solution if b.solution else t.show_answer }}</summary>
+      <p class="answer"><strong>{{ t.answer }}:</strong> {{ b.answer | rich }}</p>
+      {%- if b.solution %}<ol class="steps">{% for s in b.solution %}<li>{{ s | rich }}</li>{% endfor %}</ol>{% endif %}
+      <p class="ref">{{ t.book_page }} {{ b.bookPage }}</p>
+    </details>
+  </section>
+  {%- endif %}
+{%- endfor %}
+</main>
+
+<footer class="foot">
+  <p>{{ meta.book_title }}{% if meta.pages %} · {{ t.book_pages }} {{ meta.pages }}{% endif %}</p>
+  <button type="button" class="no-print print-btn" onclick="window.print()">{{ t.print }}</button>
+</footer>
+
+<script>{{ assets.katex_js | safe }}</script>
+<script>{{ assets.katex_autorender_js | safe }}</script>
+<script>window.PAGE_ID = {{ meta.page_id | tojson }}; window.PAGE_LABELS = {{ t | tojson }};</script>
+<script>{{ assets.page_js | safe }}</script>
+</body>
+</html>

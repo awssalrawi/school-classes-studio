@@ -1,0 +1,22 @@
+{
+  "ar": {
+    "lesson": "صفحة الدرس", "practice": "تدريب", "chapter_review": "مراجعة الفصل",
+    "contents": "محتويات الصفحة", "key_terms": "المفردات", "rule": "القاعدة", "units": "الوحدة",
+    "example": "مثال محلول", "mistake": "خطأ شائع", "summary": "الخلاصة",
+    "q_mcq": "اختيار من متعدد", "q_fill": "أكمل الفراغ", "q_short": "إجابة قصيرة", "q_problem": "مسألة",
+    "show_answer": "أظهر الإجابة", "show_solution": "أظهر الحل", "answer": "الإجابة",
+    "book_page": "صفحة الكتاب", "book_pages": "صفحات الكتاب", "print": "طباعة",
+    "correct": "إجابة صحيحة ✓", "wrong": "حاول مرة أخرى", "score": "أجبت بشكل صحيح عن",
+    "of": "من", "video_soon": "الفيديو قيد الإعداد"
+  },
+  "en": {
+    "lesson": "Lesson page", "practice": "Practice", "chapter_review": "Chapter review",
+    "contents": "On this page", "key_terms": "Key terms", "rule": "Rule", "units": "Units",
+    "example": "Worked example", "mistake": "Common mistake", "summary": "Summary",
+    "q_mcq": "Multiple choice", "q_fill": "Fill in the blank", "q_short": "Short answer", "q_problem": "Problem",
+    "show_answer": "Show answer", "show_solution": "Show solution", "answer": "Answer",
+    "book_page": "Book page", "book_pages": "Book pages", "print": "Print",
+    "correct": "Correct ✓", "wrong": "Try again", "score": "Correct answers:",
+    "of": "of", "video_soon": "The video is being prepared"
+  }
+}

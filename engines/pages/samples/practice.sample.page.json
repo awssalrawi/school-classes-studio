@@ -1,0 +1,64 @@
+{
+  "kind": "practice",
+  "title": "تدريب: الحساب الذهني والقوى والصورة العلمية",
+  "language": "ar",
+  "blocks": [
+    {
+      "type": "callout",
+      "id": "how",
+      "text": "حل كل سؤال في دفترك أولًا، ثم افتح الحل لتتأكد. أسئلة الاختيار تُصحَّح فورًا."
+    },
+    {
+      "type": "heading",
+      "id": "h1",
+      "level": 1,
+      "text": "القوى"
+    },
+    {
+      "type": "question",
+      "id": "q1",
+      "kind": "mcq",
+      "prompt": "ما قيمة $7^2$؟",
+      "choices": [
+        "14",
+        "49",
+        "72"
+      ],
+      "answer": "49",
+      "solution": [
+        "$7^2 = 7 \\times 7 = 49$"
+      ],
+      "bookPage": 10
+    },
+    {
+      "type": "question",
+      "id": "q2",
+      "kind": "fill",
+      "prompt": "$81 = 3^{\\square}$",
+      "answer": "$3^4$",
+      "solution": [
+        "$81 = 3 \\times 3 \\times 3 \\times 3 = 3^4$"
+      ],
+      "bookPage": 10
+    },
+    {
+      "type": "heading",
+      "id": "h2",
+      "level": 1,
+      "text": "الصورة العلمية"
+    },
+    {
+      "type": "question",
+      "id": "q3",
+      "kind": "problem",
+      "prompt": "اكتب العدد $1\\,350\\,000$ بالصورة العلمية.",
+      "answer": "$135 \\times 10^4$",
+      "solution": [
+        "نكتب العدد على شكل عدد مضروب في قوة للعدد $10$.",
+        "$1\\,350\\,000 = 135 \\times 10\\,000$",
+        "$10\\,000 = 10^4$، إذن $1\\,350\\,000 = 135 \\times 10^4$"
+      ],
+      "bookPage": 10
+    }
+  ]
+}

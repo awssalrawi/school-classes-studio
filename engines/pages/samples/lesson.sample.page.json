@@ -1,0 +1,173 @@
+{
+  "kind": "lesson",
+  "title": "القوى",
+  "language": "ar",
+  "blocks": [
+    {
+      "type": "heading",
+      "id": "h-goal",
+      "level": 1,
+      "text": "ماذا ستتعلم؟"
+    },
+    {
+      "type": "callout",
+      "id": "goal",
+      "text": "أن تكتب عملية ضرب متكررة على شكل **قوة** باستعمال الأساس والأُس، وأن تحسب قيمة القوة."
+    },
+    {
+      "type": "videoEmbed",
+      "id": "video",
+      "key": "video"
+    },
+    {
+      "type": "heading",
+      "id": "h-explain",
+      "level": 1,
+      "text": "الشرح"
+    },
+    {
+      "type": "paragraph",
+      "id": "p1",
+      "text": "عندما نضرب العدد نفسه عدة مرات، يمكننا أن نكتب الضرب بطريقة أقصر. مثلًا: $2 \\times 2 \\times 2 \\times 2 \\times 2 = 32$."
+    },
+    {
+      "type": "paragraph",
+      "id": "p2",
+      "text": "نكتب هذا الضرب على شكل **قوة**: $2^5 = 32$. العدد الذي يتكرر ($2$) اسمه **الأساس**، والعدد الصغير في الأعلى ($5$) اسمه **الأُس**، ويدل على عدد المرات التي يتكرر فيها الأساس في عملية الضرب."
+    },
+    {
+      "type": "figure",
+      "id": "fig-power",
+      "alt": "في القوة 2 أُس 5: العدد 2 هو الأساس، والعدد 5 هو الأُس",
+      "source": {
+        "type": "svg",
+        "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 180' font-family='IBM Plex Sans Arabic, sans-serif'><defs><marker id='a' viewBox='0 0 10 10' refX='5' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M0 0L10 5L0 10z' fill='#1D4ED8'/></marker><marker id='b' viewBox='0 0 10 10' refX='5' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M0 0L10 5L0 10z' fill='#DC2626'/></marker></defs><text x='195' y='120' font-size='92' fill='#1D4ED8' font-weight='700' text-anchor='middle'>2</text><text x='250' y='66' font-size='50' fill='#DC2626' font-weight='700' text-anchor='middle'>5</text><path d='M160 110 C125 120 105 130 95 140' stroke='#1D4ED8' stroke-width='3' fill='none' marker-end='url(#a)'/><text x='70' y='168' font-size='24' fill='#1D4ED8' text-anchor='middle' direction='rtl'>الأساس</text><path d='M272 50 C315 48 335 62 345 82' stroke='#DC2626' stroke-width='3' fill='none' marker-end='url(#b)'/><text x='352' y='112' font-size='24' fill='#DC2626' text-anchor='middle' direction='rtl'>الأُس</text></svg>"
+      }
+    },
+    {
+      "type": "keyTerms",
+      "id": "terms",
+      "terms": [
+        {
+          "term": "القوة",
+          "definition": "طريقة مختصرة لكتابة ضرب العدد في نفسه عدة مرات، مثل $4^3$."
+        },
+        {
+          "term": "الأساس",
+          "definition": "العدد الذي يُضرب في نفسه، مثل $4$ في $4^3$."
+        },
+        {
+          "term": "الأُس",
+          "definition": "عدد مرات تكرار الأساس في الضرب، مثل $3$ في $4^3$."
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "id": "rule1",
+      "text": "كل عدد بأُس $1$ يساوي العدد نفسه.",
+      "formula": "a^1 = a",
+      "units": null
+    },
+    {
+      "type": "rule",
+      "id": "rule0",
+      "text": "كل عدد بأُس صفر يساوي $1$، عدا الصفر.",
+      "formula": "a^0 = 1 ,\\quad a \\neq 0",
+      "units": null
+    },
+    {
+      "type": "heading",
+      "id": "h-examples",
+      "level": 1,
+      "text": "أمثلة محلولة"
+    },
+    {
+      "type": "workedExample",
+      "id": "ex4",
+      "prompt": "احسب كلًّا مما يأتي: $4^3$ ، $8^1$ ، $9^0$",
+      "steps": [
+        "$4^3$ تعني أن العدد $4$ مضروب في نفسه $3$ مرات: $4^3 = 4 \\times 4 \\times 4$",
+        "نحسب: $4 \\times 4 = 16$ ثم $16 \\times 4 = 64$، إذن $4^3 = 64$",
+        "$8^1 = 8$ لأن كل عدد بأُس $1$ يساوي نفسه.",
+        "$9^0 = 1$ لأن كل عدد بأُس صفر يساوي $1$ عدا الصفر."
+      ]
+    },
+    {
+      "type": "workedExample",
+      "id": "ex5",
+      "prompt": "اكتب الأعداد التالية باستعمال القوى: $36$ ، $81$ ، $1000$",
+      "steps": [
+        "$36 = 6 \\times 6$، الأساس $6$ يتكرر مرتين، إذن $36 = 6^2$",
+        "$81 = 3 \\times 3 \\times 3 \\times 3$، الأساس $3$ يتكرر $4$ مرات، إذن $81 = 3^4$",
+        "$1000 = 10 \\times 10 \\times 10$، الأساس $10$ يتكرر ثلاث مرات، إذن $1000 = 10^3$"
+      ]
+    },
+    {
+      "type": "commonMistake",
+      "id": "m1",
+      "mistake": "$4^3 = 4 \\times 3 = 12$",
+      "correction": "الأُس لا يعني الضرب في الأُس. $4^3 = 4 \\times 4 \\times 4 = 64$"
+    },
+    {
+      "type": "commonMistake",
+      "id": "m2",
+      "mistake": "$9^0 = 0$",
+      "correction": "أي عدد (عدا الصفر) بأُس صفر يساوي $1$، إذن $9^0 = 1$"
+    },
+    {
+      "type": "summary",
+      "id": "sum",
+      "bullets": [
+        "القوة طريقة مختصرة لكتابة الضرب المتكرر.",
+        "الأساس هو العدد المكرر، والأُس هو عدد مرات التكرار.",
+        "$a^1 = a$ و $a^0 = 1$ عندما $a \\neq 0$."
+      ]
+    },
+    {
+      "type": "heading",
+      "id": "h-check",
+      "level": 1,
+      "text": "تحقق من فهمك"
+    },
+    {
+      "type": "question",
+      "id": "q1",
+      "kind": "mcq",
+      "prompt": "ما قيمة $2^3$؟",
+      "choices": [
+        "6",
+        "8",
+        "9"
+      ],
+      "answer": "8",
+      "solution": [
+        "$2^3 = 2 \\times 2 \\times 2 = 8$"
+      ],
+      "bookPage": 9
+    },
+    {
+      "type": "question",
+      "id": "q2",
+      "kind": "fill",
+      "prompt": "اكتب $128$ باستعمال القوى: $128 = 2^{\\square}$",
+      "answer": "$2^7$",
+      "solution": [
+        "$128 = 2 \\times 2 \\times 2 \\times 2 \\times 2 \\times 2 \\times 2$",
+        "الأساس $2$ يتكرر $7$ مرات، إذن $128 = 2^7$"
+      ],
+      "bookPage": 10
+    },
+    {
+      "type": "question",
+      "id": "q3",
+      "kind": "short",
+      "prompt": "ما قيمة $10^6$؟",
+      "answer": "$1\\,000\\,000$",
+      "solution": [
+        "$10^6$ تعني ضرب $10$ في نفسه $6$ مرات، فنكتب $1$ ثم ستة أصفار."
+      ],
+      "bookPage": 10
+    }
+  ]
+}
