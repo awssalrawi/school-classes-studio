@@ -141,7 +141,7 @@ Replace stubs stage by stage, in three PRs. Prompts, agents, templates and look 
 |---|---|
 | context, publish, page-check | 120 |
 | script, criteria-check, route, feedback-triage | 900 |
-| scene-specs (all scenes), lesson-page-writer, practice-writer, review-writer | 1800 |
+| scene-specs (custom scene only), lesson-page-writer, practice-writer, review-writer | 1800 |
 | voice | 900 |
 | build-scenes | 1800 |
 | render (html) | 3600; Blender scenes 3 h |
@@ -158,15 +158,31 @@ A timeout counts as a failed attempt (retry once, then `failed`). Claude stages 
 
 **Accept:** on the real maths book, one lesson page, one practice page and one chapter review render in Arabic RTL with correct formulas and exponents, open offline and print cleanly; Approve and Request changes work on them; a section-pinned note produces a fixed v2 page.
 
-### 6b. Video (2D)
-1. `script`, `criteria-check`, `route`, `scene-specs`: `claude -p --agent <agent>` with paths; validate outputs against schemas.
-2. `voice`: ElevenLabs TTS per line with `ELEVENLABS_API_KEY` (voice ids from `common/sound/voices/*.json`), then concatenate and measure line timings into `voice/timing.json`.
-3. `build-scenes` + `render` for html scenes with the HyperFrames CLI.
-4. `assemble`: ffmpeg concat + narration + music + sidecar captions; outputs `video.mp4`, `thumb.jpg`, `captions.vtt`.
-5. `qa`: ffprobe checks (criteria H1) + contact sheet → `criteria-reviewer`.
-6. **Revisions:** `feedback-triage` → `revision-plan.json` (+ criteria proposals) → re-run only the listed stages as a new version.
+### 6b. Video (2D), built from subject templates
+**Why templates (decided 2026-12-19):** the AI writes *what* to teach, never *how to draw it*. Every scene is a ready-made, tested template from a subject kit, filled with a small JSON of slots. This cuts Claude calls per video from about 3 + one per scene + scene code to **3 calls** (script, criteria-check, route with slots), makes renders predictable, and lets a fix to one template improve every video of that subject.
 
-**Accept:** one real Arabic maths item renders end to end in under 4 minutes and passes QA; a timed change request produces a v2 that fixes it; one English item renders too.
+**Subject kits** (Claude writes them, see `engines/hyperframes/README.md`):
+- `engines/hyperframes/kits/common/`: title card, key-term card, recap list, question-to-viewer, book-page callout.
+- `engines/hyperframes/kits/math/`: equation build-up (step by step, KaTeX), worked example, number line, table, coordinate graph, geometry construct, fraction/area model.
+- `engines/hyperframes/kits/physics/`: labelled diagram, vector and force arrows, motion graph, circuit, formula with units, experiment steps; `blender:` slot for 3D theory scenes.
+- `engines/hyperframes/kits/chemistry/`: reaction equation, atom/molecule (2D), table, lab steps.
+- `engines/hyperframes/kits/biology/`: labelled organ/cell diagram, process cycle, compare two; `blender:` slot for 3D models (cell, bacteria, organs) from `engines/blender/kit/`.
+- `engines/hyperframes/kits/language/` (Arabic, English): vocabulary card, sentence highlight, grammar table, read-along text.
+Each template is a folder `<template-id>/` with `scene.html` (HyperFrames composition), `slots.schema.json` (what it needs), `example.json` and a preview frame. A class picks its kit from its subject (mapping in `engines/hyperframes/kits/subjects.json`, `common` is always available).
+
+**Steps**
+1. `script`, `criteria-check`: `claude -p --agent <agent>`; validate against schemas.
+2. `route` (`scene-planner`) now writes `route.json` with, per scene: `templateId`, `slots` (validated against that template's `slots.schema.json`), `lines` it covers and `engine` (`html` default, `blender` only via a kit's 3D template, `aivideo` off). **`scene-specs` and per-scene `scene-writer` calls are retired** for template scenes.
+3. **Custom scene fallback:** if no template fits, the route marks one scene `templateId: "custom"` with a reason; only then `scene-writer` runs for that scene. At most 1 custom scene per video; each one is logged in `.learnings/FEATURE_REQUESTS.md` so Claude turns repeats into new templates.
+4. `voice`: ElevenLabs per line (`ELEVENLABS_API_KEY`, ids from `common/sound/voices/*.json`, model `eleven_v4`; the API returns word timings, keep them) → `voice/narration.wav`, `voice/timing.json`.
+5. `build-scenes` is **deterministic, no AI**: copy the template, inject slots, timing and brand tokens → `scenes/scene-NN/`; `render` with the HyperFrames CLI.
+6. `assemble`: ffmpeg concat + narration + music + captions (from word timings) → `video.mp4`, `thumb.jpg`, `captions.vtt`.
+7. `qa`: ffprobe checks (criteria H1) + contact sheet → `criteria-reviewer`.
+8. **Revisions:** `feedback-triage` → `revision-plan.json` (+ criteria proposals) → re-run only the listed stages as a new version. A note about a scene's look usually means a slot change, not a new script.
+
+Until a kit lands, its subject's scenes use the stub render and the PR says so.
+
+**Accept:** one real Arabic maths item renders end to end from the math kit in under 4 minutes and passes QA with 3 Claude calls (plus at most one custom scene); a timed change request produces a v2 that fixes it; one English item renders from the language kit.
 
 ### 6c. 3D and AI video
 Blender headless (`$BLENDER_BIN -b -P engines/blender/render_scene.py -- <spec>`) for routes marked `blender`; the aivideo client only when a provider is enabled in Settings.
@@ -184,4 +200,5 @@ Implement `S3Storage` (aws-sdk-s3), a `school migrate-storage` command that copi
 | Phase 2a | `page` block schema proposal (Codex owns the final types) |
 | Phase 3 | done: `pipeline/curriculum/prompt.md` (with coverage), agent `curriculum-planner`, examples in `pipeline/curriculum/examples/` |
 | Phase 6a | prompts for lesson page, practice and chapter review; page templates in `engines/pages/` with one sample of each; `common/brand/brand.json` |
-| Phase 6b/6c | prompts for script, criteria-check, route, scene-specs, feedback-triage; 2–3 lesson style cards in `common/styles/`; voices in `common/sound/voices/`; HyperFrames lesson templates in `engines/hyperframes/`; Blender science scene kit in `engines/blender/` |
+| Phase 6b | prompts for script, criteria-check, route (template picker), scene-specs (custom only), feedback-triage; voices in `common/sound/voices/`; subject kits in `engines/hyperframes/kits/` (common + math first, then language, physics, chemistry, biology) |
+| Phase 6c | Blender science kit in `engines/blender/kit/` (cell, bacteria, atom, organs, solar system) used through kit `blender:` templates |
