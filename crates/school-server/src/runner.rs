@@ -1,5 +1,7 @@
 //! The pipeline is intentionally opt-in until real executors are available.
 //! Each version has its own durable work prefix, including intermediate files.
+mod context;
+mod pages;
 mod stage;
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
@@ -16,12 +18,34 @@ use crate::{Studio, json, reviews};
 pub(super) struct Pipeline {
     root: PathBuf,
     delay: Duration,
+    pages: Option<pages::Engine>,
 }
 
 impl Studio {
     pub fn with_stub_pipeline(mut self, root: PathBuf, delay: Duration) -> Self {
-        self.pipeline = Some(Arc::new(Pipeline { root, delay }));
+        self.pipeline = Some(Arc::new(Pipeline {
+            root,
+            delay,
+            pages: None,
+        }));
         self
+    }
+
+    pub fn with_page_pipeline(mut self, project: PathBuf, claude: PathBuf) -> Self {
+        self.pipeline = Some(Arc::new(Pipeline {
+            root: project.join("pipeline"),
+            delay: Duration::ZERO,
+            pages: Some(pages::Engine { project, claude }),
+        }));
+        self
+    }
+}
+
+fn page_name(kind: ItemKind) -> &'static str {
+    match kind {
+        ItemKind::Video => "lesson",
+        ItemKind::Practice => "practice",
+        ItemKind::ChapterReview => "review",
     }
 }
 
@@ -185,21 +209,46 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
                 .fetch_optional(&app.db)
                 .await?;
         if let Some(previous) = previous {
-            reuse = Some((previous, plan.stages));
+            // A placeholder context has no book pages. Rebuild on a mode change
+            // instead of copying incompatible inputs into a real revision.
+            let old: serde_json::Value =
+                serde_json::from_slice(&app.storage.get(&format!("{previous}/context.json"))?)?;
+            if (old["stub"] != true) == work.pipeline.pages.is_some() {
+                reuse = Some((previous, plan.stages));
+            }
         }
     }
     let mut warnings = vec![];
     let mut outputs = vec![];
+    let mut real_page = false;
+    let mut checked = false;
     for name in names {
         let copy = reuse
             .as_ref()
             .filter(|(_, touched)| name != "publish" && !touched.iter().any(|s| s == name))
             .map(|(old, _)| old.as_str());
-        let result = work
+        let mut result = work
             .stage(name, copy, None)
             .await
             .with_context(|| format!("Stage {name}"))?;
+        if name == "page-check" && copy.is_none() && result.real && !result.warnings.is_empty() {
+            // G/H3: a rejection must change the page before it is checked again.
+            // A reviewer retry alone would inspect exactly the same material.
+            let feedback: serde_json::Value =
+                serde_json::from_slice(&app.storage.get(&work.key("page-check.json"))?)?;
+            if feedback["afterCorrection"] != true && feedback["needsCorrection"] != false {
+                work.stage(pages::writer(kind), None, Some(&feedback))
+                    .await?;
+                result = work.stage(name, None, Some(&feedback)).await?;
+            }
+        }
         warnings.extend(result.warnings);
+        if name == "render-page" {
+            real_page = result.real;
+        }
+        if name == "page-check" {
+            checked = result.real;
+        }
         if name == "publish" {
             outputs.splice(..0, result.files.iter().map(|file| work.key(file)));
             continue;
@@ -221,7 +270,15 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
         }
     }
     let passed = warnings.is_empty();
-    warnings.push("Stub outputs only. No real lesson or media was generated.".into());
+    if !real_page {
+        warnings.push("Stub outputs only. No real lesson or media was generated.".into());
+    } else if kind == ItemKind::Video {
+        warnings
+            .push("Stub outputs for video only. The lesson page is available for review.".into());
+    }
+    if real_page && !checked {
+        warnings.push("Page check unavailable. Review the page manually.".into());
+    }
     let qa = QaSummary {
         warnings,
         passed: Some(passed),

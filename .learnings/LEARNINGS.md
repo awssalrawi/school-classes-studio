@@ -15,6 +15,11 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-19 Resolve agent input paths from the actual project root
+- Category / Area / Status: correction / backend / resolved
+- What happened: In a nested test site the reviewer resolved relative paths from the enclosing Git checkout. The noninteractive read rules denied those paths.
+- What to do next time: Give the agent the exact working directory and staged input paths. Verify a real read with the same permissions before a full run.
+
 ## 2026-12-19 Test review timing independently of generated media
 - Category / Area / Status: best_practice / frontend / resolved
 - What happened: Stub MP4, JPEG and VTT files contain text. A native player cannot supply a playback position from them.

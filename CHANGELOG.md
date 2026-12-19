@@ -1,6 +1,12 @@
 # Changelog
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+## 2026-12-19 [codex] Phase 6a textbook pages (PR #13)
+- Added `PIPELINE_MODE=pages`, per-stage limits and `STAGE_TIMEOUT_<STAGE>` overrides. The runner stages textbook text and images, earlier goals and approved material, calls the three writers and the criteria reviewer through Claude Code, validates structured pages, and records diagnostics and corrections.
+- Added a shared MiniJinja renderer and `school render-page`. Vendored KaTeX 0.19.1 from the npm `katex` distribution and WOFF2 fonts from `@fontsource/ibm-plex-sans-arabic` 5.3.1 and `@fontsource-variable/inter` 5.3.2 with their licenses in `crates/school-core/assets/`.
+- Preserved Arabic direction and section IDs in the dashboard. Added offline rendering, timeout, stage fallback and review cycle tests. Documented operating modes, configuration and the project path issue found with nested Claude runs.
+- Tested the Intermediate 1 maths book with the page agents and templates from #12 in isolated storage. The video pipeline and feedback routing still use placeholders.
+- Hand-off for Claude — the three page kinds now share a preview command, versioned review and section feedback. Keep block IDs stable between revisions.
 
 ## 2026-12-18 [claude] Phase 6 split and stage timeouts
 - BUILD_PLAN Phase 6 is now 6a (HTML pages on the real book), 6b (2D video with voice, render, assemble, QA, revisions) and 6c (Blender 3D, AI video).

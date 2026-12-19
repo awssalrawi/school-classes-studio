@@ -2,4 +2,5 @@ kind = "engine"
 agent = "hyperframes"
 inputs = ["scenes/scene-01/index.html"]
 outputs = ["renders/scene-01.mp4"]
-timeoutSec = 60
+timeoutSec = 3600
+blenderTimeoutSec = 10800

@@ -801,3 +801,7 @@ async fn queued_edits_preserve_coverage_schedule_and_started_items() {
         "Updated"
     );
 }
+
+#[cfg(unix)]
+#[path = "api/pages.rs"]
+mod pages;

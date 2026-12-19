@@ -93,9 +93,9 @@ function Video({
 // identifier. A message can never submit a note or trigger a decision.
 const prefix =
   "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; media-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:\"><style>body>p:only-child{font:16px/1.65 system-ui;margin:2rem;color:#172338;padding:1rem;background:#eff6ff;border-radius:10px}</style>";
-const direction = '<script>document.body.dir="auto"</script>';
+const direction = '<script>if(!document.documentElement.dir)document.body.dir="auto"</script>';
 const bridge =
-  '<script>document.querySelectorAll("section,[id],p,h1,h2,h3,figure,li").forEach((el,i)=>{el.tabIndex=0;el.style.cursor="crosshair";const pin=e=>{e.preventDefault();e.stopPropagation();document.querySelectorAll("[data-pin]").forEach(n=>n.style.outline="");el.dataset.pin="true";el.style.outline="2px solid #2563eb";parent.postMessage({section:el.closest("[id]")?.id||el.textContent.trim().slice(0,100)||"Section "+(i+1)},"*")};el.onclick=pin;el.onkeydown=e=>{if(e.key==="Enter")pin(e)}})</script>';
+  '<script>document.querySelectorAll(document.querySelector("[data-block]")?"[data-block]":"section,[id],p,h1,h2,h3,figure,li").forEach((el,i)=>{el.tabIndex=0;el.style.cursor="crosshair";const pin=e=>{e.preventDefault();e.stopPropagation();document.querySelectorAll("[data-pin]").forEach(n=>n.style.outline="");el.dataset.pin="true";el.style.outline="2px solid #2563eb";parent.postMessage({section:el.dataset.block||el.closest("[id]")?.id||el.textContent.trim().slice(0,100)||"Section "+(i+1)},"*")};el.onclick=pin;el.onkeydown=e=>{if(e.key==="Enter")pin(e)}})</script>';
 function PageFrame({ url, onPin }: { url: string; onPin?: (s: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const html = useQuery({

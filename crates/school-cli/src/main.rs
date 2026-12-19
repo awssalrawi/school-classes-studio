@@ -53,6 +53,18 @@ fn setup(home: &Path, root: &Path, server: &Path) -> io::Result<()> {
 
 fn main() -> io::Result<()> {
     match env::args().nth(1).as_deref() {
+        Some("render-page") => {
+            let args: Vec<_> = env::args_os().skip(2).collect();
+            let [input, output] = args.as_slice() else {
+                return Err(io::Error::other(
+                    "Usage: school render-page <page.json> <out.html>",
+                ));
+            };
+            let page: school_core::pages::Page = serde_json::from_slice(&fs::read(input)?)?;
+            let meta = serde_json::json!({"subject":"School Classes Studio","grade":"","branch":"","chapter":"","part":"","pages":"","book_title":"","page_id":page.title});
+            let html = school_core::render::render_page(&env::current_dir()?, &page, &meta)?;
+            fs::write(output, html)
+        }
         Some("setup-launchd") => {
             let home = env::var_os("HOME").ok_or_else(|| io::Error::other("Missing HOME"))?;
             setup(
@@ -63,12 +75,14 @@ fn main() -> io::Result<()> {
         }
         Some("--help" | "-h") | None => {
             println!(
-                "School Classes Studio CLI {}\nUsage: school setup-launchd",
+                "School Classes Studio CLI {}\nUsage: school setup-launchd\n       school render-page <page.json> <out.html>",
                 env!("CARGO_PKG_VERSION")
             );
             Ok(())
         }
-        _ => Err(io::Error::other("Expected school setup-launchd")),
+        _ => Err(io::Error::other(
+            "Expected school setup-launchd or school render-page",
+        )),
     }
 }
 
