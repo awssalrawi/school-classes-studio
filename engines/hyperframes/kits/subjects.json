@@ -1,0 +1,14 @@
+{
+  "Mathematics": "math",
+  "Math": "math",
+  "Maths": "math",
+  "Physics": "physics",
+  "Chemistry": "chemistry",
+  "Biology": "biology",
+  "Science": "physics",
+  "Arabic": "language",
+  "English": "language",
+  "Islamic Education": "common",
+  "Social Studies": "common",
+  "Computer": "common"
+}

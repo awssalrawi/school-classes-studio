@@ -1,0 +1,7 @@
+{
+  "title": "Hook question",
+  "use": "The first 5 s: a question, puzzle or real-life case that opens the lesson (beat hook).",
+  "engine": "html",
+  "minSec": 3,
+  "maxSec": 8
+}

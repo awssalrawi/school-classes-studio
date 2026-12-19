@@ -2,6 +2,11 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-19 [claude] Common and maths scene kits
+- `engines/hyperframes/kits/`: 6 common templates (hook-question, goal, key-term, recap, check-question, end-card) and 4 maths templates (equation-build, worked-example, number-line, table), each with `scene.html`, `template.json`, `slots.schema.json` and `example.json`. All 10 render with HyperFrames 0.10.52 from their examples (Arabic RTL, KaTeX, offline fonts).
+- `_base/` holds the shared look and helpers; `sync_base.py` copies it into every scene. `preview.py` renders a template without the pipeline. `subjects.json` maps subjects to kits. `engines/hyperframes/README.md` documents the data contract and template rules.
+- Small runner change (Codex area, for review): `school_core::render::scene_assets()` and `media::build` now give templates `assets.fonts_css`, `katex_css`, `katex_js` and `gsap_js`, so scenes render offline (HyperFrames otherwise loads GSAP from a CDN). Vendored GSAP 3.15.0 from npm with its licence note in `crates/school-core/assets/gsap/`.
+
 ## 2026-12-19 [codex] Phase 6c scene engines (PR #16)
 - Added headless Blender rendering with the three-hour timeout, transparent HyperFrames overlays and a per-scene fallback warning for missing science models. Enforced E2 and E3 before rendering and in measured video QA.
 - Added an off-by-default Settings switch and MiniMax b-roll client with resumable task polling. Covered the switch, provider lifecycle, engine selection and frame limits in tests.

@@ -1,0 +1,7 @@
+{
+  "title": "Key term card",
+  "use": "A new term with its definition (and an optional formula or symbol).",
+  "engine": "html",
+  "minSec": 4,
+  "maxSec": 15
+}

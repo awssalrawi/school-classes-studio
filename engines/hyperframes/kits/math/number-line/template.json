@@ -1,0 +1,7 @@
+{
+  "title": "Number line",
+  "use": "Place or compare numbers on a number line; points appear with their lines, optional jump arrows for adding or subtracting.",
+  "engine": "html",
+  "minSec": 5,
+  "maxSec": 20
+}

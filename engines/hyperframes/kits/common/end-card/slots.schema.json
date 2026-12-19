@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "meta": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "grade · subject"
+    },
+    "next": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "next lesson title"
+    }
+  }
+}

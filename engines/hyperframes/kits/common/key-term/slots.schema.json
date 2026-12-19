@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "term",
+    "definition"
+  ],
+  "properties": {
+    "term": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "definition": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "may hold $math$"
+    },
+    "latex": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "optional symbol or formula, LaTeX without $"
+    },
+    "defAt": {
+      "type": "string",
+      "pattern": "^L[0-9]+[a-z]?$",
+      "description": "line id from script.json"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "title": "Equation build-up",
+  "use": "An expression or equation that grows or transforms step by step (expand a power, simplify, solve). Each step appears when its line is spoken.",
+  "engine": "html",
+  "minSec": 6,
+  "maxSec": 25
+}

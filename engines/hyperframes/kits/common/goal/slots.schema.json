@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "goal"
+  ],
+  "properties": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "description": "default: في هذا الدرس / In this lesson"
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 110
+    }
+  }
+}

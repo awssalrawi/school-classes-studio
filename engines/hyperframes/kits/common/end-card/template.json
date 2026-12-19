@@ -1,0 +1,7 @@
+{
+  "title": "End card",
+  "use": "Last ≤ 4 s: lesson title, grade and subject, next lesson (beat end).",
+  "engine": "html",
+  "minSec": 2,
+  "maxSec": 5
+}
