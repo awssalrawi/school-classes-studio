@@ -2,6 +2,12 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-19 [claude] Video stage prompts (6b)
+- Prompts: `pipeline/script/`, `criteria-check/`, `route/` (template picker with slots), `scene-specs/` (custom scene only) and `feedback-triage/`. Each matches the generated schemas and the runner's task wiring from PR #15/#16.
+- Route asks kits for `template.json` (`title`, `use`, `engine`, `minSec`, `maxSec`) next to `slots.schema.json`; slot timing refers to line ids, never seconds.
+- Agents `scene-planner`, `feedback-triage`, `lesson-scripter` point to the new prompts.
+- Hand-off: kits come next (common + math), so real videos still render as stubs until then.
+
 ## 2026-12-19 [codex] Phase 6c scene engines (PR #16)
 - Added headless Blender rendering with the three-hour timeout, transparent HyperFrames overlays and a per-scene fallback warning for missing science models. Enforced E2 and E3 before rendering and in measured video QA.
 - Added an off-by-default Settings switch and MiniMax b-roll client with resumable task polling. Covered the switch, provider lifecycle, engine selection and frame limits in tests.
