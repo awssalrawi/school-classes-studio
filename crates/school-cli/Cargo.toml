@@ -7,3 +7,7 @@ publish.workspace = true
 [[bin]]
 name = "school"
 path = "src/main.rs"
+
+[dependencies]
+school-core = { path = "../school-core" }
+serde_json = "1"

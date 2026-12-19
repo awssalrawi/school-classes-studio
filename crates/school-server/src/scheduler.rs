@@ -103,7 +103,7 @@ impl Studio {
     pub(super) async fn manual(self, request: Request) -> Result<Item> {
         if self.pipeline.is_none() {
             return Err(conflict(
-                "Item generation is disabled. Set PIPELINE_MODE=stub",
+                "Item generation is disabled. Set PIPELINE_MODE=pages or stub",
             ));
         }
         // A closing HTTP client must not cancel an already claimed run.

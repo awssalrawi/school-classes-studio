@@ -1,5 +1,5 @@
 kind = "engine"
 agent = "pages"
-inputs = ["{page}.page.json", "page-check.json"]
+inputs = ["context.json", "{page}.page.json", "page-check.json"]
 outputs = ["{page}.html"]
-timeoutSec = 60
+timeoutSec = 900

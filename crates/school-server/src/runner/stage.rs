@@ -1,4 +1,7 @@
-use super::Work;
+use super::{
+    Work,
+    pages::{Executor, Transcript},
+};
 use anyhow::{Context, Result, ensure};
 use school_core::{domain::ItemKind, storage::Storage};
 use serde::Deserialize;
@@ -25,6 +28,7 @@ struct Stage {
     inputs: Vec<String>,
     outputs: Vec<String>,
     timeout_sec: u32,
+    blender_timeout_sec: Option<u32>,
     // Optional diagnostic fixture for exercising the two-pass QA policy.
     #[serde(default)]
     stub_qa_warnings: Vec<String>,
@@ -33,18 +37,41 @@ struct Stage {
 pub(super) struct Completed {
     pub files: Vec<String>,
     pub warnings: Vec<String>,
+    pub real: bool,
+    pub corrected: bool,
 }
 
 impl Stage {
     fn load(root: &Path, name: &str, kind: ItemKind) -> Result<(Self, String)> {
+        Self::load_with(root, name, kind, |key| std::env::var_os(key))
+    }
+
+    fn load_with(
+        root: &Path,
+        name: &str,
+        kind: ItemKind,
+        lookup: impl FnOnce(&str) -> Option<std::ffi::OsString>,
+    ) -> Result<(Self, String)> {
         let source = std::fs::read_to_string(root.join(name).join("stage.toml"))?;
-        let page = match kind {
-            ItemKind::Video => "lesson",
-            ItemKind::Practice => "practice",
-            ItemKind::ChapterReview => "review",
-        };
+        let page = super::page_name(kind);
         let source = source.replace("{page}", page);
-        let stage: Self = toml::from_str(&source)?;
+        let mut stage: Self = toml::from_str(&source)?;
+        if name == "render" && stage.agent == "blender" {
+            stage.timeout_sec = stage
+                .blender_timeout_sec
+                .context("Missing Blender timeout")?;
+        }
+        let key = format!(
+            "STAGE_TIMEOUT_{}",
+            name.to_ascii_uppercase().replace('-', "_")
+        );
+        if let Some(value) = lookup(&key) {
+            stage.timeout_sec = value
+                .to_str()
+                .and_then(|v| v.parse().ok())
+                .filter(|n| *n > 0)
+                .with_context(|| format!("{key} must be a positive number of seconds"))?;
+        }
         ensure!(
             !stage.agent.trim().is_empty() && stage.timeout_sec > 0 && !stage.outputs.is_empty(),
             "Invalid stage definition"
@@ -87,7 +114,7 @@ impl Work<'_> {
         name: &str,
         stage: &Stage,
         input: Option<&str>,
-    ) -> Result<Option<Vec<String>>> {
+    ) -> Result<Option<(Vec<String>, bool)>> {
         let log: Option<String> = query_scalar(
             "SELECT log_key FROM jobs WHERE run_key=? AND stage=? AND status='done'
                 AND log_key IS NOT NULL ORDER BY id DESC LIMIT 1",
@@ -112,7 +139,9 @@ impl Work<'_> {
         if data["output"] != digest {
             return Ok(None);
         }
-        Ok(serde_json::from_value(data["warnings"].clone()).ok())
+        Ok(serde_json::from_value(data["warnings"].clone())
+            .ok()
+            .map(|warnings| (warnings, data["corrected"] == true)))
     }
 
     async fn stub(
@@ -166,15 +195,20 @@ impl Work<'_> {
         copy: Option<&str>,
         payload: Option<&Value>,
     ) -> Result<Completed> {
+        let executor = Executor::select(self, name);
+        let real = executor != Executor::Stub;
+        let force = real && payload.is_some();
         for attempt in 1..=2 {
+            let mut transcript = Transcript::default();
             let definition =
                 Stage::load(&self.pipeline.root, name, self.kind).and_then(|(stage, source)| {
                     let inputs = self.digest(&self.prefix, &stage.inputs)?;
-                    Ok((stage, format!("{source}\n{inputs}")))
+                    Ok((stage, format!("{executor:?}\n{source}\n{inputs}")))
                 });
             if attempt == 1
+                && !force
                 && let Ok((stage, input)) = &definition
-                && let Some(warnings) = self
+                && let Some((warnings, corrected)) = self
                     .checkpoint(&self.prefix, name, stage, Some(input))
                     .await?
             {
@@ -187,6 +221,8 @@ impl Work<'_> {
                     "resumed",
                 );
                 return Ok(Completed {
+                    real,
+                    corrected,
                     files: stage.outputs.clone(),
                     warnings,
                 });
@@ -210,11 +246,12 @@ impl Work<'_> {
                 0,
                 if copy.is_some() { "copying" } else { "active" },
             );
+            let timeout_sec = definition.as_ref().ok().map(|(s, _)| s.timeout_sec);
             let (input, files, result) = match definition {
                 Ok((stage, input)) => {
                     let run = async {
                         let warnings = if let Some(old) = copy {
-                            let warnings = self
+                            let (warnings, _) = self
                                 .checkpoint(old, name, &stage, None)
                                 .await?
                                 .context("Invalid previous stage outputs")?;
@@ -222,6 +259,15 @@ impl Work<'_> {
                                 self.save(file, &self.app.storage.get(&format!("{old}/{file}"))?)?;
                             }
                             warnings
+                        } else if real {
+                            self.run_page_stage(
+                                executor,
+                                &stage.agent,
+                                &stage.inputs,
+                                payload,
+                                &mut transcript,
+                            )
+                            .await?
                         } else {
                             self.stub(job, name, &stage, payload).await?
                         };
@@ -239,7 +285,7 @@ impl Work<'_> {
             };
             let (outcome, warnings, output) = match result {
                 Ok((warnings, digest))
-                    if attempt == 1 && !warnings.is_empty() && copy.is_none() =>
+                    if !real && attempt == 1 && !warnings.is_empty() && copy.is_none() =>
                 {
                     (
                         Err(anyhow::anyhow!("QA requested one automatic fix")),
@@ -251,7 +297,10 @@ impl Work<'_> {
                 Err(e) => (Err(e), vec![], String::new()),
             };
             let status = if outcome.is_ok() { "done" } else { "failed" };
+            let corrected = executor == Executor::Writer && force;
             let record = json!({"stage":name,"attempt":attempt,"status":status,"copied":copy.is_some(),
+                "executor":format!("{executor:?}"),"corrected":corrected,"timeoutSec":timeout_sec,
+                "stdout":String::from_utf8_lossy(&transcript.stdout),"stderr":String::from_utf8_lossy(&transcript.stderr),
                 "input":input,"output":output,"warnings":warnings,"error":outcome.as_ref().err().map(ToString::to_string)});
             let saved = self.save(&log, &serde_json::to_vec(&record)?);
             let outcome = outcome.and(saved);
@@ -276,9 +325,77 @@ impl Work<'_> {
             );
             if attempt == 2 || outcome.is_ok() {
                 outcome?;
-                return Ok(Completed { files, warnings });
+                return Ok(Completed {
+                    files,
+                    warnings,
+                    corrected,
+                    real,
+                });
             }
         }
         unreachable!()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn stage_timeout_defaults_and_overrides() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pipeline");
+        for (name, seconds) in [
+            ("context", 120),
+            ("publish", 120),
+            ("page-check", 120),
+            ("script", 900),
+            ("criteria-check", 900),
+            ("route", 900),
+            ("feedback-triage", 900),
+            ("scene-specs", 1800),
+            ("lesson-page-writer", 1800),
+            ("practice-writer", 1800),
+            ("review-writer", 1800),
+            ("voice", 900),
+            ("build-scenes", 1800),
+            ("render", 3600),
+            ("assemble", 900),
+            ("render-page", 900),
+            ("qa", 900),
+        ] {
+            assert_eq!(
+                Stage::load_with(&root, name, ItemKind::Video, |_| None)
+                    .unwrap()
+                    .0
+                    .timeout_sec,
+                seconds,
+                "{name}"
+            );
+        }
+        let check = |v: &str| {
+            Stage::load_with(&root, "page-check", ItemKind::Video, |k| {
+                assert_eq!(k, "STAGE_TIMEOUT_PAGE_CHECK");
+                Some(v.into())
+            })
+        };
+        assert_eq!(check("300").unwrap().0.timeout_sec, 300);
+        assert!(check("0").is_err());
+        assert!(check("-1").is_err());
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir(tmp.path().join("render")).unwrap();
+        std::fs::write(
+            tmp.path().join("render/stage.toml"),
+            std::fs::read_to_string(root.join("render/stage.toml"))
+                .unwrap()
+                .replace("hyperframes", "blender"),
+        )
+        .unwrap();
+        let render = |v: Option<&str>| {
+            Stage::load_with(tmp.path(), "render", ItemKind::Video, |_| v.map(Into::into))
+                .unwrap()
+                .0
+                .timeout_sec
+        };
+        assert_eq!(render(None), 10800);
+        assert_eq!(render(Some("77")), 77);
     }
 }

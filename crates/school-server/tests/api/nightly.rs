@@ -28,7 +28,7 @@ impl TestApp {
             .await
             .unwrap()
     }
-    fn pipeline_copy(&self) -> std::path::PathBuf {
+    pub(super) fn pipeline_copy(&self) -> std::path::PathBuf {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pipeline");
         let dest = self.dir.path().join("pipeline");
         for entry in fs::read_dir(src).unwrap() {
@@ -339,7 +339,7 @@ async fn stage_timeout_is_read_from_toml_and_logged_twice() {
         &file,
         fs::read_to_string(&file)
             .unwrap()
-            .replace("timeoutSec = 60", "timeoutSec = 1"),
+            .replace("timeoutSec = 120", "timeoutSec = 1"),
     )
     .unwrap();
     let studio = app

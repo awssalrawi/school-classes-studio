@@ -2,4 +2,4 @@ kind = "claude"
 agent = "feedback-triage"
 inputs = ["notes.json"]
 outputs = ["revision-plan.json"]
-timeoutSec = 60
+timeoutSec = 900

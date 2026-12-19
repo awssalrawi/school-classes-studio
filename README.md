@@ -63,7 +63,7 @@ Use `GET /api/school` to find a branch. The complete integration examples are in
 1. Create a class with `POST /api/classes` and upload a PDF in multipart field `file` to `POST /api/classes/{id}/books` (128 MiB request limit). The server reads the page count and queues ingest.
 2. Send the full draft tree to `PUT /api/classes/{id}/plan`. Each save creates a snapshot with server-assigned IDs. Use `chapters[].parts[].items[]`, with a title on each node and `kind`, `goal` and `bookRefs` on items. Each reference has `bookId`, inclusive `pageStart` and `pageEnd`, and an array of headings in `headingPath`. Supply `order` or use array order.
 3. Inspect `GET /api/classes/{id}/coverage`. Map gaps to items or include intentional omissions in the draft's `skippedRanges` array using `bookId`, `pageStart` and `pageEnd`. POST to `/api/classes/{id}/plan/approve` to freeze the latest complete draft, then `/api/classes/{id}/start` to assign one local date per night.
-4. With `PIPELINE_MODE=stub`, wait for the nightly slot or POST to `/api/classes/{id}/run-next` for a manual run. Watch the stage events and open `GET /api/reviews/inbox` when `review_ready` arrives. Manual requests wait for the runner to finish.
+4. With `PIPELINE_MODE=pages` or `PIPELINE_MODE=stub`, wait for the nightly slot or POST to `/api/classes/{id}/run-next` for a manual run. Watch the stage events and open `GET /api/reviews/inbox` when `review_ready` arrives. Manual requests wait for the runner to finish.
 5. Use `POST /api/items/{id}/request-changes` with `{"notes":[{"text":"Adjust timing","atSec":12.5,"applyToAll":true}]}`. A note can use a page `section` instead of a time. POST to `/api/items/{id}/regenerate-now`, compare `GET /api/items/{id}/versions`, then POST to `/api/items/{id}/approve`. Both decisions accept an optional `versionId` to guard against stale reviews. Only approval publishes the version's outputs.
 
 Once a class is running or paused, `PATCH /api/classes/{id}/plan` accepts the ordered array of all unstarted queued items with `id`, `title`, `goal` and `kind`. Each item must remain in its part. The server keeps the dates of the original slots, preserves coverage and rejects stale membership. Structural changes and page edits belong to the draft.
@@ -74,14 +74,21 @@ Watch `curl -N http://127.0.0.1:4600/api/events` for JSON events. `GET /api/acti
 
 ## Nightly runs
 
-Set `PIPELINE_MODE=stub` in `.env.local` or start once with `PIPELINE_MODE=stub ./start.sh`. An unset or empty mode disables scheduled and manual item generation. Phase 4 writes labelled placeholders, including non-playable media files. The separate book ingest and curriculum planner still use Poppler and Claude Code.
+Choose a mode in `.env.local` and restart the server. Leave `PIPELINE_MODE` empty to disable scheduled and manual item generation. Book ingest and curriculum planning still use Poppler and Claude Code.
+
+- `PIPELINE_MODE=pages` enables Phase 6a. Use a signed-in `claude` on PATH. The page agents receive assigned textbook text and images, prior goals, approved material and any feedback. This uses your Claude account. Video generation and feedback routing remain stubbed. A video item shows its lesson alongside a placeholder video. Missing writers, prompts, checks or templates produce labelled fallbacks.
+- `PIPELINE_MODE=stub` runs the full placeholder workflow without calling the page agents. Each stage takes about two seconds.
+
+Stage limits in `pipeline/*/stage.toml` are in seconds. Override one in `.env.local` using uppercase letters and underscores, for example `STAGE_TIMEOUT_PAGE_CHECK=360` for a long chapter. Use a positive integer. A timed-out attempt fails and retries once. Each job log includes the selected limit, stdout and stderr. Treat these logs as private because they can contain book text or feedback.
+
+With the page templates installed, preview a JSON page from the project root using `cargo run --locked -p school-cli -- render-page engines/pages/samples/lesson.sample.page.json data/work/lesson.html`. Open the resulting file offline or print to PDF from the browser.
 
 The default is 23:00 Mac local time. Set `NIGHTLY_AT=HH:MM` before startup or update `nightlyAt` with `PUT /api/settings`. A saved setting takes precedence. The scheduler checks the local minute, catches up the latest missed slot on startup or wake, and processes running classes one at a time in start order. It records the slot date before work starts. A backlog skip also uses that slot.
 
 - A ready revision goes first, even when the inbox is full. Otherwise, at `reviewBacklogLimit` (default 5) the class emits `night_skipped` with status `review_backlog`. Once below the limit, failed items take priority over new items at the next slot.
 - Explicit manual runs are separate from the automatic nightly allotment. A paused class allows an explicit revision. Only approval marks the item done, and the last approval completes the class.
-- Each executed stage takes about two seconds. See `GET /api/items/{id}` for job history, progress and log keys. Restarting resumes the same work directory, verifies the files and reuses valid stages. After two execution failures the item waits for retry. A second criteria or QA rejection sends warnings to the review inbox.
-- A timed note in stub mode selects voice, assembly, QA and publish. Section notes select page work. General feedback starts with the script for a video. The runner reads `revision-plan.json` and copies unchanged files into the next version.
+- See `GET /api/items/{id}` for job history, progress and log keys. Restarting resumes the same work directory, verifies the files and reuses valid stages. After two execution failures the item waits for retry. A second criteria or QA rejection sends warnings to the review inbox.
+- A timed note with stub feedback routing selects voice, assembly, QA and publish. Section notes select page work. General feedback starts with the script for a video. The runner reads `revision-plan.json` and copies unchanged files into the next version.
 
 ### Optional macOS login agent
 

@@ -61,13 +61,13 @@ Grade (1–6; stage intermediate|preparatory; number 1–3)
 - **Class status:** `draft` (no approved plan) → `ready` (plan approved) → `running` (started) ⇄ `paused` → `complete`.
 
 ## 3. Pipeline for one item
-Phase 4 uses `PIPELINE_MODE=stub`. Item kind determines the ordered stages. Each `pipeline/<stage>/stage.toml` declares the executor kind, agent, relative inputs and outputs, and `timeoutSec`. Page stages expand `{page}` to `lesson`, `practice` or `review`. Every attempt updates `jobs` and sends SSE progress. Each version has its own directory under the item, tracked by `pipeline_runs`. Stage logs include input and output checksums for recovery. The stub check stages support `stubQaWarnings` for tests.
+Choose `PIPELINE_MODE=pages` for Phase 6a or `PIPELINE_MODE=stub` for a placeholder run. Item kind determines the ordered stages. Each `pipeline/<stage>/stage.toml` declares the executor kind, agent, relative inputs and outputs, and `timeoutSec`. Page stages expand `{page}` to `lesson`, `practice` or `review`. Every attempt updates `jobs` and sends SSE progress. Each version has its own directory under the item, tracked by `pipeline_runs`. Stage logs include input and output checksums for recovery. The stub check stages support `stubQaWarnings` for tests.
 
 Every stage writes its files into the item's work folder `data/outputs/<grade>/<branch>/<class>/<chapter>/<part>/<item>/` and the runner tracks progress in the DB (stage, percent, log).
 
 | # | Stage | Executor | Writes |
 |---|---|---|---|
-| 1 | context | runner | `context.json` (the item's book pages as text, heading path, previous items' summaries) |
+| 1 | context | runner | `context.json` (assigned text and image keys, heading paths, titles and goals of up to three prior items) |
 | 2 | script | claude (`lesson-scripter`) | `script.json` (hook, lines, on-screen text, visual notes; ≤ 4 min) |
 | 3 | criteria check | claude (`criteria-reviewer`) | `criteria-check.json` (pass/fail per rule; fail → one rewrite) |
 | 4 | route | claude (`scene-planner`) | `route.json` (html default; blender or aivideo only where criteria allow) |
@@ -89,6 +89,10 @@ A **chapter_review** item runs: context (whole chapter + approved pages) → `re
 - The runner renders it with templates in `engines/pages/` (minijinja) into **one self-contained HTML file**: inline CSS and JS, fonts embedded, KaTeX inlined for math, `dir="rtl"` for Arabic. Works offline, prints cleanly (print CSS), mobile-friendly.
 - Interactivity is small and inline: MCQ instant check, "show solution" toggles, self-check reveal, progress saved in `localStorage`.
 - Same template set for every subject; colours from `common/brand/brand.json` plus the subject accent.
+
+The Phase 6a executors live in `crates/school-server/src/runner/`. Each Claude invocation stages the assigned files under `data/work/`, runs from the project root with a turn limit, and records stdout and stderr. Images are retrieved through storage and their paths resolve from the staged context directory. The runner checks schema, IDs, citations and answers before `criteria-reviewer` checks C and G. One corrective rewrite is allowed. Book concerns stay visible to the reviewer. Revisions carry the previous page and pinned notes into a separate version.
+
+`crates/school-core/src/render.rs` is shared by the runner and `school render-page`. Build-time assets in `crates/school-core/assets/` supply licensed fonts and KaTeX for offline rendering. The renderer escapes page text and rebuilds static SVG with an allowlist. Video assets stay empty until the video stages are delivered.
 
 ### 3b. Review loop
 1. Publish puts the version in the **Review inbox** (SSE `review_ready`).
