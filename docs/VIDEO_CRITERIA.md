@@ -36,6 +36,7 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 ## F. Sound
 - **F1** Narration −16 LUFS integrated, peaks ≤ −1 dBTP. Music bed ≥ 18 dB under narration, or none.
 - **F2** Soft SFX only on reveals; never over narration words.
+- **F3** Voices come from `common/sound/voices/`: Arabic narration uses the female Arabic voice (Modern Standard Arabic); English uses the English voice. No other voice without a criteria change.
 
 ## G. Pages (lesson, practice, chapter review)
 The pages exist so a student can learn the whole subject from this course alone. If a student read only the pages and watched only the videos, they must be ready for the school exam on that book.
@@ -62,5 +63,6 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2026-12-19 · — · Arabic narration in a woman's voice; build videos from subject templates to save AI usage · F3 added; scenes come from subject kits (BUILD_PLAN 6b)
 - 2026-12-18 · — · Review every item before done; attachments are styled HTML pages complete enough to study from alone · v2 (G rewritten, R added, H3 changed)
 - 2026-12-17 · — · Initial criteria from the project brief (≤ 4 min, mostly 2D, 3D for physics theory and biology) · v1
