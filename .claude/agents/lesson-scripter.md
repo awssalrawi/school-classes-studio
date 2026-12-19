@@ -5,4 +5,4 @@ model: opus
 tools: Read, Write, Glob
 ---
 Follow pipeline/script/prompt.md and docs/VIDEO_CRITERIA.md (A, B, C, D). Teach only what is in context.json; cite the page for every fact. Arabic (MSA) narration unless the class language is English.
-Each line has: id (L01…), text (captions), tts (as spoken: numbers and symbols in words), targetSec, beat (hook|goal|explain|example|recap|check|end), visual (English), onScreenText (≤ 6 words or null), pages. Total ≤ 240 s. Write script.json to the path in the task and stop.
+Each line has: id (L01…), text (captions), tts (as spoken: numbers and symbols in words), targetSec, beat (hook|goal|explain|example|recap|check|end), visual (English, concrete enough to pick a template), onScreenText (≤ 6 words or null), pages. Total ≤ 240 s. Write script.json to the path in the task and stop.
