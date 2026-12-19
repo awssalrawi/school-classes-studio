@@ -222,6 +222,7 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
     let mut outputs = vec![];
     let mut real_page = false;
     let mut checked = false;
+    let mut corrected = false;
     for name in names {
         let copy = reuse
             .as_ref()
@@ -231,12 +232,19 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
             .stage(name, copy, None)
             .await
             .with_context(|| format!("Stage {name}"))?;
-        if name == "page-check" && copy.is_none() && result.real && !result.warnings.is_empty() {
+        // A timeout during the second check must not grant a second rewrite on resume.
+        corrected |= result.corrected;
+        if name == "page-check"
+            && !corrected
+            && copy.is_none()
+            && result.real
+            && !result.warnings.is_empty()
+        {
             // G/H3: a rejection must change the page before it is checked again.
             // A reviewer retry alone would inspect exactly the same material.
             let feedback: serde_json::Value =
                 serde_json::from_slice(&app.storage.get(&work.key("page-check.json"))?)?;
-            if feedback["afterCorrection"] != true && feedback["needsCorrection"] != false {
+            if feedback["needsCorrection"] != false {
                 work.stage(pages::writer(kind), None, Some(&feedback))
                     .await?;
                 result = work.stage(name, None, Some(&feedback)).await?;

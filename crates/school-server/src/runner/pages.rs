@@ -168,8 +168,9 @@ struct Report {
 fn review(bytes: &[u8], kind: ItemKind) -> Result<(Value, Vec<String>)> {
     let raw = std::str::from_utf8(bytes)?.trim();
     let raw = raw
-        .strip_prefix("```json")
-        .and_then(|s| s.strip_suffix("```"))
+        .split_once("```json")
+        .and_then(|(intro, s)| (!intro.contains("```") && !intro.contains('{')).then_some(s))
+        .and_then(|s| s.trim_end().strip_suffix("```"))
         .unwrap_or(raw);
     let value: Value = serde_json::from_str(raw).context("Expected a JSON page review")?;
     let report: Report = serde_json::from_value(value.clone())?;
@@ -273,6 +274,14 @@ impl Engine {
         ] {
             cmd.env_remove(key);
         }
+        let project = self.project.display();
+        let task = task
+            .replace(relative, &format!("{project}/{relative}"))
+            .replace(
+                "docs/VIDEO_CRITERIA.md",
+                &format!("{project}/docs/VIDEO_CRITERIA.md"),
+            )
+            .replace("pipeline/", &format!("{project}/pipeline/"));
         let mut child = cmd
             .arg("--")
             .arg(format!("Project root: {}. Resolve ALL relative paths from this exact directory, even if the enclosing Git repository is elsewhere. {task}",self.project.display()))
@@ -339,8 +348,7 @@ impl Work<'_> {
                 if executor == Executor::Reviewer {
                     task.push_str(&format!(" Follow pipeline/page-check/prompt.md. Check {relative}/{file}. Return JSON only per that prompt, including pass, rules, blocks and bookIssues. Include individual rule IDs C1, C2, C3, C4, G4, G5, G6 and the applicable G1, G2 or G3 exactly once each in rules, with pass and note for each rule. Evaluate content for G5. Flag actionable errors in blocks. Be concise."));
                     engine.invoke(agent, task, relative, None, log).await?;
-                    let (mut value, warnings) = review(&log.stdout, self.kind)?;
-                    value["afterCorrection"] = json!(feedback.is_some());
+                    let (value, warnings) = review(&log.stdout, self.kind)?;
                     self.save("page-check.json", &serde_json::to_vec(&value)?)?;
                     return Ok(warnings);
                 }
@@ -466,6 +474,20 @@ mod tests {
         let duplicate = doc["blocks"][0].clone();
         doc["blocks"].as_array_mut().unwrap().push(duplicate);
         assert!(!valid(&doc));
+    }
+
+    #[test]
+    fn reviewer_can_prefix_a_single_json_fence_with_a_sentence() {
+        let rules: Vec<_> = ["C1", "C2", "C3", "C4", "G2", "G4", "G5", "G6"]
+            .iter()
+            .map(|id| json!({"id":id,"pass":true,"note":"ok"}))
+            .collect();
+        let report =
+            json!({"pass":true,"rules":rules,"blocks":[],"bookIssues":["unclear notation"]});
+        let output = format!("نتيجة الفحص\n```json\n{report}\n```");
+        let (result, warnings) = review(output.as_bytes(), ItemKind::Practice).unwrap();
+        assert_eq!(result["needsCorrection"], false);
+        assert_eq!(warnings, ["Book: unclear notation"]);
     }
 
     #[test]

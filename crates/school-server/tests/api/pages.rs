@@ -49,7 +49,7 @@ set -eu
 test "$1 $2" = "-p --agent"
 test "$4" = "--max-turns"
 for task do :; done
-dir=$(printf '%s' "$task" | sed -n 's|.*and \(data/work/page-[^/]*\)/context.json.*|\1|p')
+dir=$(printf '%s' "$task" | sed -n 's|.*and .*\(data/work/page-[^/]*\)/context.json.*|\1|p')
 test -s "$dir/context.json"
 grep -q 'page 3' "$dir/context.json"
 grep -q 'image 3' "$dir/books/1/images/0003.png"
@@ -60,7 +60,14 @@ practice-writer) file=practice; kind=practice; grep -q 'corrected' "$dir/context
 review-writer) file=review; kind=chapter_review; grep -q 'practice' "$dir/context.json";;
 criteria-reviewer)
   pass=true
-  if ! test -f first-check; then touch first-check; pass=false; fi
+  if ! test -f first-check; then
+    touch first-check
+    pass=false
+  elif test -f fail-check; then
+    exit 1
+  elif test -f reject-check; then
+    pass=false
+  fi
   echo "{\"pass\":$pass,\"blocks\":[],\"bookIssues\":[],\"rules\":["
   for id in C1 C2 C3 C4 G1 G2 G3 G4 G5; do echo "{\"id\":\"$id\",\"pass\":true,\"note\":\"ok\"},";done
   echo "{\"id\":\"G6\",\"pass\":$pass,\"note\":\"fix tone\"}]}"
@@ -167,5 +174,34 @@ async fn undelivered_writer_stays_stubbed_even_with_a_template() {
             .as_str()
             .unwrap()
             .contains("Stub outputs only")
+    );
+}
+
+#[tokio::test]
+async fn resume_an_interrupted_second_check_without_a_second_rewrite() {
+    let app = pages_app().await;
+    let marker = app.dir.path().join("fail-check");
+    fs::write(&marker, "").unwrap();
+    let run = "/api/classes/1/run-next";
+    let response = app
+        .send(Request::post(run).body(Body::empty()).unwrap())
+        .await;
+    assert_eq!(response.status(), 500);
+    fs::rename(marker, app.dir.path().join("reject-check")).unwrap();
+    let item = app.post(run).await;
+    assert_eq!(item["status"], "in_review");
+    let data = app.get("/api/items/1").await;
+    assert_eq!(data["currentVersion"]["qa"]["passed"], false);
+    assert_eq!(data["currentVersion"]["qa"]["warnings"][0], "G6: fix tone");
+    let jobs = data["stages"].as_array().unwrap();
+    assert_eq!(
+        jobs.iter()
+            .filter(|j| j["stage"] == "lesson-page-writer")
+            .count(),
+        2
+    );
+    assert_eq!(
+        jobs.iter().filter(|j| j["stage"] == "page-check").count(),
+        4
     );
 }
