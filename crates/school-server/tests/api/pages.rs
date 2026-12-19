@@ -205,3 +205,92 @@ async fn resume_an_interrupted_second_check_without_a_second_rewrite() {
         4
     );
 }
+
+#[tokio::test]
+async fn video_agents_missing_kit_and_timed_revision() {
+    let mut app = pages_app().await;
+    let root = app.dir.path();
+    let pipeline = root.join("pipeline");
+    let schema = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pipeline/schemas");
+    fs::create_dir_all(pipeline.join("schemas")).unwrap();
+    for name in [
+        "video-script",
+        "video-route",
+        "video-check",
+        "revision-plan",
+    ] {
+        let path = format!("{name}.schema.json");
+        fs::copy(schema.join(&path), pipeline.join("schemas").join(path)).unwrap();
+    }
+    for stage in ["script", "criteria-check", "route"] {
+        fs::write(pipeline.join(stage).join("prompt.md"), stage).unwrap();
+    }
+    fs::remove_file(pipeline.join("lesson-page-writer/prompt.md")).unwrap();
+    fs::write(root.join(".claude/agents/feedback-triage.md"), "test").unwrap();
+    let cli = root.join("agent");
+    fs::write(&cli,r#"#!/bin/sh
+set -eu
+test "$1 $2" = "-p --agent"
+for task do :; done
+d=$(printf '%s' "$task"|sed -n 's|.*Inputs under [^:]*\(data/work/video-[^:]*\):.*|\1|p')
+echo "$3" >> calls
+case "$3" in
+lesson-scripter)
+test -s "$d/books/1/images/0003.png"
+echo '{"lines":[{"id":"L01","text":"test","tts":"test","beat":"hook","targetSec":6,"pages":[3],"visual":"title"}]}' > "$d/script.json";;
+criteria-reviewer)
+echo '{"pass":true,"rules":[{"id":"C1","pass":true,"note":"ok"}]}';;
+scene-planner)
+title=first
+if test -f "$d/revision-plan.json";then
+grep -q revised "$d/revision-plan.json"
+grep -q first "$d/previous/route.json"
+title=revised
+fi
+echo '{"scenes":[{"lines":["L01"],"templateId":"title","slots":{"title":"'$title'"}}]}';;
+feedback-triage)
+grep -q 'atSec' "$d/notes.json"
+echo '{"rerunFrom":"route","stages":["route","scene-specs","build-scenes","render","assemble","qa","publish"],"instructions":{"route":"revised"},"proposals":[{"noteId":1,"ruleText":"Use readable labels","section":"E"}]}' > "$d/revision-plan.json";;
+*) exit 1;;
+esac
+"#).unwrap();
+    app.studio = app.studio.clone().with_video_pipeline(root.into(), cli);
+    app.api = app.studio.clone().router();
+    app.post("/api/classes/1/run-next").await;
+    let item = app.get("/api/items/1").await;
+    assert!(
+        item["currentVersion"]["qa"]["warnings"]
+            .to_string()
+            .contains("Missing subject kit")
+    );
+    app.request(
+        "POST",
+        "/api/items/1/request-changes",
+        json!({"versionId":1,"notes":[{"text":"change title","atSec":1,"applyToAll":true}]}),
+        200,
+    )
+    .await;
+    app.post("/api/items/1/regenerate-now").await;
+    let title: String = query_scalar("SELECT proposed_text FROM criteria_proposals")
+        .fetch_one(&app.db)
+        .await
+        .unwrap();
+    assert_eq!(title, "Use readable labels");
+    assert_eq!(
+        fs::read_to_string(root.join("calls")).unwrap(),
+        "lesson-scripter\ncriteria-reviewer\nscene-planner\nfeedback-triage\nscene-planner\n"
+    );
+    let prefixes: Vec<String> =
+        query_scalar("SELECT prefix FROM pipeline_runs WHERE item_id=1 ORDER BY version")
+            .fetch_all(&app.db)
+            .await
+            .unwrap();
+    for (prefix, title) in prefixes.iter().zip(["first", "revised"]) {
+        assert!(
+            fs::read_to_string(root.join(prefix).join("route.json"))
+                .unwrap()
+                .contains(title)
+        );
+    }
+    assert_eq!(prefixes.len(), 2);
+}

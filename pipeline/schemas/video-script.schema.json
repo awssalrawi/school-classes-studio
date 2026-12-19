@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VideoScript",
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ScriptLine"
+      }
+    }
+  },
+  "required": [
+    "lines"
+  ],
+  "$defs": {
+    "ScriptLine": {
+      "type": "object",
+      "properties": {
+        "beat": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "onScreenText": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "targetSec": {
+          "type": "number",
+          "format": "double"
+        },
+        "text": {
+          "type": "string"
+        },
+        "tts": {
+          "type": "string"
+        },
+        "visual": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "tts",
+        "targetSec",
+        "beat",
+        "visual",
+        "pages"
+      ]
+    }
+  }
+}

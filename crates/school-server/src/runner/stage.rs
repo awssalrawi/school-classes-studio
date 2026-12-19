@@ -200,11 +200,15 @@ impl Work<'_> {
         let force = real && payload.is_some();
         for attempt in 1..=2 {
             let mut transcript = Transcript::default();
-            let definition =
-                Stage::load(&self.pipeline.root, name, self.kind).and_then(|(stage, source)| {
+            let definition = Stage::load(&self.pipeline.root, name, self.kind).and_then(
+                |(mut stage, source)| {
+                    if executor == Executor::Video {
+                        self.video_files(name, &mut stage.inputs, &mut stage.outputs)?;
+                    }
                     let inputs = self.digest(&self.prefix, &stage.inputs)?;
                     Ok((stage, format!("{executor:?}\n{source}\n{inputs}")))
-                });
+                },
+            );
             if attempt == 1
                 && !force
                 && let Ok((stage, input)) = &definition
@@ -259,6 +263,16 @@ impl Work<'_> {
                                 self.save(file, &self.app.storage.get(&format!("{old}/{file}"))?)?;
                             }
                             warnings
+                        } else if executor == Executor::Video {
+                            self.video_stage(
+                                name,
+                                &stage.agent,
+                                &stage.inputs,
+                                &stage.outputs,
+                                payload,
+                                &mut transcript,
+                            )
+                            .await?
                         } else if real {
                             self.run_page_stage(
                                 executor,
@@ -297,7 +311,8 @@ impl Work<'_> {
                 Err(e) => (Err(e), vec![], String::new()),
             };
             let status = if outcome.is_ok() { "done" } else { "failed" };
-            let corrected = executor == Executor::Writer && force;
+            let corrected =
+                (executor == Executor::Writer || matches!(name, "script" | "route")) && force;
             let record = json!({"stage":name,"attempt":attempt,"status":status,"copied":copy.is_some(),
                 "executor":format!("{executor:?}"),"corrected":corrected,"timeoutSec":timeout_sec,
                 "stdout":String::from_utf8_lossy(&transcript.stdout),"stderr":String::from_utf8_lossy(&transcript.stderr),

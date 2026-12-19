@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VideoCheck",
+  "type": "object",
+  "properties": {
+    "pass": {
+      "type": "boolean"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CheckRule"
+      }
+    }
+  },
+  "required": [
+    "pass",
+    "rules"
+  ],
+  "$defs": {
+    "CheckRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "pass": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "pass",
+        "note"
+      ]
+    }
+  }
+}

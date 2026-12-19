@@ -65,6 +65,26 @@ fn main() -> Result<(), Box<dyn Error>> {
         PageBlock,
         Page,
     );
+    // Private stage contracts are consumed by the runner and CLI agents only.
+    use school_core::video::*;
+    for schema in [
+        schema_for!(VideoScript),
+        schema_for!(VideoRoute),
+        schema_for!(VideoCheck),
+        schema_for!(SceneSpec),
+        schema_for!(RevisionPlan),
+    ] {
+        let slug = schema
+            .get("title")
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .to_kebab_case();
+        fs::write(
+            schemas.join(format!("{slug}.schema.json")),
+            serde_json::to_string_pretty(&schema)? + "\n",
+        )?;
+    }
     fs::write(bindings.join("index.ts"), types)?;
     Ok(())
 }

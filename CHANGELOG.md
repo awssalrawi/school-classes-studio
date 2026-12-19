@@ -1,6 +1,13 @@
 # Changelog
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+
+## 2026-12-19 [codex] Phase 6b template video runner (PR #15)
+- Added opt-in `PIPELINE_MODE=video` and generated script, route, custom scene, check and revision schemas. Added kit slot validation, ordered line coverage, a one-custom-scene limit and deterministic HTML building.
+- Added ElevenLabs `eleven_v4` narration with word timings, HyperFrames CLI rendering, FFmpeg assembly, captions and posters, ffprobe and silence checks, and contact-sheet review. Connected lesson media and timed feedback to versioned outputs and criteria proposals.
+- Tested Arabic maths and English hook excerpts with signed-in Claude, real speech and HyperFrames 0.10.50. Used isolated fixture prompts and title templates plus the voice configs from PR #14. Verified the Arabic v2 slot change preserved the script, narration and timings. Added regression coverage for missing kits and revision selection.
+- Hand-off for Claude — production prompts and subject kits are still needed. The stage contracts are in ARCHITECTURE `3. Full-length acceptance remains pending those assets.
+
 ## 2026-12-19 [codex] Phase 6a textbook pages (PR #13)
 - Added `PIPELINE_MODE=pages`, per-stage limits and `STAGE_TIMEOUT_<STAGE>` overrides. The runner stages textbook text and images, earlier goals and approved material, calls the three writers and the criteria reviewer through Claude Code, validates structured pages, and records diagnostics and corrections.
 - Added a shared MiniJinja renderer and `school render-page`. Vendored KaTeX 0.19.1 from the npm `katex` distribution and WOFF2 fonts from `@fontsource/ibm-plex-sans-arabic` 5.3.1 and `@fontsource-variable/inter` 5.3.2 with their licenses in `crates/school-core/assets/`.

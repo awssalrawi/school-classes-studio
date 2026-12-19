@@ -1,8 +1,10 @@
 //! The pipeline is intentionally opt-in until real executors are available.
 //! Each version has its own durable work prefix, including intermediate files.
 mod context;
+mod media;
 mod pages;
 mod stage;
+mod video;
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, ensure};
@@ -16,6 +18,7 @@ use sqlx::{query, query_as, query_scalar, types::Json};
 use crate::{Studio, json, reviews};
 
 pub(super) struct Pipeline {
+    video: bool,
     root: PathBuf,
     delay: Duration,
     pages: Option<pages::Engine>,
@@ -24,6 +27,7 @@ pub(super) struct Pipeline {
 impl Studio {
     pub fn with_stub_pipeline(mut self, root: PathBuf, delay: Duration) -> Self {
         self.pipeline = Some(Arc::new(Pipeline {
+            video: false,
             root,
             delay,
             pages: None,
@@ -31,8 +35,16 @@ impl Studio {
         self
     }
 
+    pub fn with_video_pipeline(self, project: PathBuf, claude: PathBuf) -> Self {
+        let mut studio = self.with_page_pipeline(project, claude);
+        Arc::get_mut(studio.pipeline.as_mut().unwrap())
+            .unwrap()
+            .video = true;
+        studio
+    }
     pub fn with_page_pipeline(mut self, project: PathBuf, claude: PathBuf) -> Self {
         self.pipeline = Some(Arc::new(Pipeline {
+            video: false,
             root: project.join("pipeline"),
             delay: Duration::ZERO,
             pages: Some(pages::Engine { project, claude }),
@@ -154,8 +166,16 @@ pub(super) async fn triage(app: &Studio, class: u32, id: u32) -> Result<()> {
     };
     work.save("notes.json", &serde_json::to_vec(&json!({"notes":notes}))?)?;
     work.stage("feedback-triage", None, Some(&plan)).await?;
+    let mut tx = app.write().await?;
+    if let Some(proposals) = work.read_json("revision-plan.json")?["proposals"].as_array() {
+        for proposal in proposals {
+            query("UPDATE criteria_proposals SET proposed_text=? WHERE review_note_id=? AND status='pending' AND review_note_id IN (SELECT id FROM review_notes WHERE review_id=? AND apply_to_all=1)")
+            .bind(proposal["ruleText"].as_str()).bind(proposal["noteId"].as_i64()).bind(review).execute(&mut *tx).await?;
+        }
+    }
     query("UPDATE items SET revision_plan_key=? WHERE id=? AND status='changes_requested' AND revision_plan_key IS NULL")
-        .bind(work.key("revision-plan.json")).bind(id).execute(&app.db).await?;
+        .bind(work.key("revision-plan.json")).bind(id).execute(&mut *tx).await?;
+    tx.commit().await?;
     Ok(())
 }
 
@@ -220,6 +240,8 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
     }
     let mut warnings = vec![];
     let mut outputs = vec![];
+    let mut script_checked = false;
+    let mut real_video = false;
     let mut real_page = false;
     let mut checked = false;
     let mut corrected = false;
@@ -234,6 +256,38 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
             .with_context(|| format!("Stage {name}"))?;
         // A timeout during the second check must not grant a second rewrite on resume.
         corrected |= result.corrected;
+        if matches!(name, "criteria-check" | "qa")
+            && copy.is_none()
+            && result.real
+            && !result.warnings.is_empty()
+            && !corrected
+        {
+            let report = work.read_json(if name == "qa" {
+                "qa.json"
+            } else {
+                "criteria-check.json"
+            })?;
+            if report["needsCorrection"] == true {
+                let fixes: &[&str] = if name == "qa" {
+                    &[
+                        "route",
+                        "scene-specs",
+                        "build-scenes",
+                        "render",
+                        "assemble",
+                        "qa",
+                    ]
+                } else {
+                    &["script", "criteria-check"]
+                };
+                for stage in fixes {
+                    result = work.stage(stage, None, Some(&report)).await?;
+                }
+            }
+        }
+        if matches!(name, "criteria-check" | "qa") {
+            corrected = false;
+        }
         if name == "page-check"
             && !corrected
             && copy.is_none()
@@ -251,6 +305,12 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
             }
         }
         warnings.extend(result.warnings);
+        if name == "criteria-check" {
+            script_checked = result.real;
+        }
+        if name == "assemble" {
+            real_video = result.real;
+        }
         if name == "render-page" {
             real_page = result.real;
         }
@@ -277,12 +337,18 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
             }
         }
     }
-    let passed = warnings.is_empty();
-    if !real_page {
+    let passed = (!real_video || script_checked)
+        && warnings.iter().all(|warning| warning.starts_with("Book: "));
+    if !real_page && !real_video {
         warnings.push("Stub outputs only. No real lesson or media was generated.".into());
-    } else if kind == ItemKind::Video {
+    } else if real_video && !real_page {
+        warnings.push("Lesson page unavailable. Video is ready.".into());
+    } else if kind == ItemKind::Video && !real_video {
         warnings
             .push("Stub outputs for video only. The lesson page is available for review.".into());
+    }
+    if real_video && !script_checked {
+        warnings.push("Script criteria check unavailable. Review the script manually.".into());
     }
     if real_page && !checked {
         warnings.push("Page check unavailable. Review the page manually.".into());

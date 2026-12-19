@@ -191,12 +191,19 @@ pub fn render_page(project: &Path, page: &Page, meta: &Value) -> io::Result<Stri
         page_css=>page_css,page_js=>asset("page.js")?
     };
     let empty = json!({});
+    let media = |filename: &str| {
+        if meta["video"] == true {
+            json!({"video":filename})
+        } else {
+            empty.clone()
+        }
+    };
     let html = env
         .render_str(
             &template,
             context! {
                 page=>page,meta=>meta,labels=>labels,assets=>assets,
-                videos=>empty,posters=>empty,captions=>empty,frames=>empty
+                videos=>media("video.mp4"),posters=>media("thumb.jpg"),captions=>media("captions.vtt"),frames=>empty
             },
         )
         .map_err(io::Error::other)?;
