@@ -23,7 +23,8 @@ school-classes-studio/
 │   └── <stage>/                    # prompt.md (Claude) + stage.toml (Codex)
 ├── engines/
 │   ├── hyperframes/                # 2D HTML/GSAP scenes and all text overlays (default route)
-│   ├── blender/                    # 3D science scenes (Python run inside Blender)
+│   │   └── kits/<subject>/<template-id>/  # scene.html + slots.schema.json + example.json (Claude)
+│   ├── blender/                    # 3D science scenes (Python run inside Blender); kit/ = reusable models
 │   ├── pages/                      # lesson/practice/review page templates (HTML+CSS+JS, minijinja)
 │   └── aivideo/                    # optional Higgsfield / MiniMax clips (off until chosen)
 ├── common/                         # shared by every video
@@ -70,10 +71,10 @@ Every stage writes its files into the item's work folder `data/outputs/<grade>/<
 | 1 | context | runner | `context.json` (assigned text and image keys, heading paths, titles and goals of up to three prior items) |
 | 2 | script | claude (`lesson-scripter`) | `script.json` (hook, lines, on-screen text, visual notes; ≤ 4 min) |
 | 3 | criteria check | claude (`criteria-reviewer`) | `criteria-check.json` (pass/fail per rule; fail → one rewrite) |
-| 4 | route | claude (`scene-planner`) | `route.json` (html default; blender or aivideo only where criteria allow) |
-| 5 | scene specs | claude (`scene-writer`) | `scenes/scene-NN.spec.json` |
+| 4 | route | claude (`scene-planner`) | `route.json` (per scene: kit `templateId` + `slots`; html default, blender only via a kit 3D template) |
+| 5 | scene specs | claude (`scene-writer`), **custom scenes only** | `scenes/scene-NN.spec.json` (max 1 per video) |
 | 6 | voice | ElevenLabs | `voice/lines/*.mp3`, `voice/narration.wav`, `voice/timing.json` |
-| 7 | build scenes | codex or claude | `scenes/scene-NN/` |
+| 7 | build scenes | runner, no AI (template + slots + timing) | `scenes/scene-NN/` |
 | 8 | render | hyperframes / blender / aivideo | `renders/scene-NN.mp4` |
 | 9 | assemble | ffmpeg | `video.mp4`, `thumb.jpg`, `captions.vtt` |
 | 10 | QA | claude (`criteria-reviewer`) + ffprobe | `qa.json` (duration ≤ 240 s, audio levels, contact sheet check) |

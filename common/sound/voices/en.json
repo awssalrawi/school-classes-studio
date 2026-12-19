@@ -1,0 +1,10 @@
+{
+  "language": "en",
+  "provider": "elevenlabs",
+  "voiceId": "XwcbH4o4p2npvyrDrLFX",
+  "name": "Professor Helen – Warm Educator",
+  "gender": "female",
+  "accent": "American",
+  "model": "eleven_v4",
+  "chosen": "2026-12-19, picked by Claude (Awss: pick one for English)"
+}

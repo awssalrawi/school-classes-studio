@@ -1,6 +1,11 @@
 # Changelog
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
+## 2026-12-19 [claude] Subject template kits plan and voices
+- BUILD_PLAN 6b: videos are built from subject template kits in `engines/hyperframes/kits/<subject>/`. The route stage picks a template and fills its slots, build-scenes becomes deterministic and scene-writer runs only for at most one custom scene per video. About 3 Claude calls per video instead of 3 plus one per scene.
+- ARCHITECTURE: kits folder, Blender `kit/`, and updated stage table (route, scene specs, build scenes).
+- Voices: `common/sound/voices/ar.json` (Razan, female, MSA) and `en.json` (Professor Helen). VIDEO_CRITERIA F3 and feedback log entry.
+
 ## 2026-12-19 [codex] Phase 6a textbook pages (PR #13)
 - Added `PIPELINE_MODE=pages`, per-stage limits and `STAGE_TIMEOUT_<STAGE>` overrides. The runner stages textbook text and images, earlier goals and approved material, calls the three writers and the criteria reviewer through Claude Code, validates structured pages, and records diagnostics and corrections.
 - Added a shared MiniJinja renderer and `school render-page`. Vendored KaTeX 0.19.1 from the npm `katex` distribution and WOFF2 fonts from `@fontsource/ibm-plex-sans-arabic` 5.3.1 and `@fontsource-variable/inter` 5.3.2 with their licenses in `crates/school-core/assets/`.

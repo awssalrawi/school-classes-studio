@@ -1,0 +1,11 @@
+{
+  "language": "ar",
+  "provider": "elevenlabs",
+  "voiceId": "EUojVLG1QfxaqqH4ce6s",
+  "name": "Razan – Academic & Cultural Narration",
+  "gender": "female",
+  "accent": "Modern Standard Arabic",
+  "model": "eleven_v4",
+  "alternate": { "voiceId": "w4LX7bK479eHGM1k15Em", "name": "Habibah" },
+  "chosen": "2026-12-19, pending Awss's listen (asked for a woman's voice)"
+}
