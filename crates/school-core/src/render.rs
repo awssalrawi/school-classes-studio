@@ -170,7 +170,19 @@ pub fn render_page(project: &Path, page: &Page, meta: &Value) -> io::Result<Stri
     }
     // Preserve line breaks in plain multi-line paragraphs without enabling Markdown or HTML.
     let mut page_css = asset("page.css")?;
-    page_css.push_str("\n.paragraph{white-space:pre-line}");
+    // Glossaries can span several sheets. Break between terms and keep
+    // headings with their content instead of printing a lone heading or footer.
+    page_css.push_str(
+        r#"
+.paragraph { white-space: pre-line; }
+@media print {
+  .heading, .card-title { break-after: avoid; }
+  .page .terms { break-inside: auto; }
+  .term { break-inside: avoid; }
+  .page { padding-bottom: 0; }
+  .foot { break-before: avoid; padding-block: .2rem; }
+}"#,
+    );
     let assets = context! {
         fonts_css=>include_str!(concat!(env!("OUT_DIR"),"/fonts.css")),
         katex_css=>include_str!(concat!(env!("OUT_DIR"),"/katex.css")),

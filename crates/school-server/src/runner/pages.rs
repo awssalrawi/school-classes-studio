@@ -431,6 +431,11 @@ fn metadata(context: &Value, item: u32, version: u32) -> Value {
         (Some("scientific"), false) => "Scientific",
         _ => "",
     };
+    let part = if context["chapter"] == context["part"] {
+        ""
+    } else {
+        context["part"].as_str().unwrap_or_default()
+    };
     let ranges = context["bookRefs"]
         .as_array()
         .into_iter()
@@ -445,7 +450,7 @@ fn metadata(context: &Value, item: u32, version: u32) -> Value {
         .collect::<Vec<_>>()
         .join(", ");
     json!({"subject":context["class"][if ar{"subjectNameAr"}else{"subjectNameEn"}],
-        "grade":context["grade"],"branch":branch,"chapter":context["chapter"],"part":context["part"],
+        "grade":context["grade"],"branch":branch,"chapter":context["chapter"],"part":part,
         "book_title":context["pages"][0]["bookTitle"],"pages":ranges,
         "accent":context["class"]["color"],"page_id":format!("item-{item}-v{version}")})
 }
