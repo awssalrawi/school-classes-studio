@@ -15,6 +15,11 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-19 Count rendered frames for scene limits
+- Category / Area / Status: best_practice / video / resolved
+- What happened: Narration seconds and rendered frame boundaries can differ. The audio track can also outlast the picture.
+- What to do next time: Round cumulative boundaries for planning, then compare actual scene frames against the final video stream at the same frame rate.
+
 ## 2026-12-19 Separate media probe output from the reviewer response
 - Category / Area / Status: correction / video / resolved
 - What happened: QA logged both ffprobe and Claude output. Parsing the entire log as one JSON object failed on live renders.

@@ -1,4 +1,4 @@
-//! Deterministic 2D media stages. Only repository templates can supply executable HTML.
+//! Video media stages. Only repository templates can supply executable HTML.
 use super::pages::Transcript;
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -16,6 +16,8 @@ async fn run(dir: &Path, bin: &str, args: &[&str], log: &mut Transcript) -> Resu
         .current_dir(dir)
         .args(args)
         .env_remove("ELEVENLABS_API_KEY")
+        .env_remove("MINIMAX_API_KEY")
+        .env_remove("HIGGSFIELD_API_KEY")
         .kill_on_drop(true)
         .output()
         .await
@@ -197,35 +199,206 @@ pub(super) fn custom(data: &Value) -> Result<String> {
         data,
     )
 }
-pub(super) async fn render(
+#[derive(Default)]
+pub(super) struct Budget {
+    blender: u64,
+    ai: u64,
+    longest: u64,
+}
+impl Budget {
+    pub(super) fn add(&mut self, engine: &str, frames: u64) {
+        match engine {
+            "blender" => self.blender += frames,
+            "aivideo" => {
+                self.ai += frames;
+                self.longest = self.longest.max(frames);
+            }
+            _ => {}
+        }
+    }
+    pub(super) fn check(&self, total: u64) -> Result<()> {
+        ensure!(total > 0, "Missing video frames");
+        ensure!(
+            self.blender * 5 <= total * 2,
+            "E2: 3D exceeds 40% of video ({} of {total} frames)",
+            self.blender
+        );
+        ensure!(
+            self.longest <= 180 && self.ai * 5 <= total,
+            "E3: AI clips exceed six seconds each or 20% of video"
+        );
+        Ok(())
+    }
+}
+
+fn frames(info: &Value) -> Result<u64> {
+    let stream = info["streams"]
+        .as_array()
+        .context("No streams")?
+        .iter()
+        .find(|s| s["codec_type"] == "video")
+        .context("No video")?;
+    ensure!(
+        stream["r_frame_rate"] == "30/1",
+        "Expected 30 fps for scene accounting"
+    );
+    Ok(stream["nb_frames"]
+        .as_str()
+        .context("Missing frame count")?
+        .parse()?)
+}
+
+async fn hyperframes(
     root: &Path,
-    inputs: &[String],
-    outputs: &[String],
+    dir: &str,
+    path: &Path,
+    format: &str,
     log: &mut Transcript,
 ) -> Result<()> {
-    fs::create_dir_all(root.join("renders"))?;
     let cli = std::env::var("HYPERFRAMES_BIN").unwrap_or_else(|_| "hyperframes".into());
-    for (input, output) in inputs.iter().zip(outputs) {
-        let dir = input.strip_suffix("/index.html").context("Invalid scene")?;
-        let path = root.join(output);
-        run(
+    run(
+        root,
+        &cli,
+        &[
+            "render",
+            dir,
+            "--output",
+            path.to_str().context("Invalid path")?,
+            "--format",
+            format,
+            "--fps",
+            "30",
+            "--refuse-outside-files",
+            "--quiet",
+        ],
+        log,
+    )
+    .await?;
+    Ok(())
+}
+
+// Render a transparent HyperFrames layer so all text, including Arabic, stays in HTML.
+async fn composite(
+    root: &Path,
+    dir: &str,
+    base: &[&str],
+    output: &str,
+    count: u64,
+    log: &mut Transcript,
+) -> Result<()> {
+    let overlay = root.join("overlay.mov");
+    hyperframes(root, dir, &overlay, "mov", log).await?;
+    let n = count.to_string();
+    let mut args = base.to_vec();
+    args.extend(["-i","overlay.mov","-filter_complex",
+        "[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1[bg];[bg][1:v]overlay=0:0:repeatlast=1,format=yuv420p[v]",
+        "-map","[v]","-an","-frames:v",&n,"-c:v","libx264","-crf","16",output]);
+    ff(root, &args, log).await?;
+    fs::remove_file(overlay)?;
+    ensure!(
+        frames(&probe(root, output, log).await?)? == count,
+        "Incomplete scene render"
+    );
+    Ok(())
+}
+
+async fn blender(
+    project: &Path,
+    root: &Path,
+    dir: &str,
+    output: &str,
+    spec: &Value,
+    log: &mut Transcript,
+) -> Result<bool> {
+    let model = spec["model"].as_str().context("Missing Blender model")?;
+    let count = spec["frames"].as_u64().context("Missing frame count")?;
+    if !project
+        .join(format!("engines/blender/kit/{model}.py"))
+        .is_file()
+    {
+        composite(
             root,
-            &cli,
-            &[
-                "render",
-                dir,
-                "--output",
-                path.to_str().context("Invalid path")?,
-                "--fps",
-                "30",
-                "--refuse-outside-files",
-                "--quiet",
-            ],
+            dir,
+            &["-f", "lavfi", "-i", "color=c=0xe5efff:s=1920x1080:r=30"],
+            output,
+            count,
             log,
         )
         .await?;
+        return Ok(false);
     }
-    Ok(())
+    let bin = std::env::var("BLENDER_BIN").unwrap_or_else(|_| "blender".into());
+    let spec_path = root.join(dir).join("scene.json").canonicalize()?;
+    run(
+        project,
+        &bin,
+        &[
+            "-b",
+            "-P",
+            "engines/blender/render_scene.py",
+            "--",
+            spec_path.to_str().context("Invalid scene path")?,
+        ],
+        log,
+    )
+    .await?;
+    let frames_dir = root.join(dir).join("frames");
+    // Blender may return zero even on a Python exception.
+    ensure!(
+        frames_dir.join(format!("frame-{count:04}.png")).is_file(),
+        "Blender did not finish the scene"
+    );
+    let input = format!("{dir}/frames/frame-%04d.png");
+    composite(
+        root,
+        dir,
+        &["-framerate", "30", "-start_number", "1", "-i", &input],
+        output,
+        count,
+        log,
+    )
+    .await?;
+    fs::remove_dir_all(frames_dir)?;
+    Ok(true)
+}
+
+pub(super) async fn render(
+    work: &super::Work<'_>,
+    project: &Path,
+    root: &Path,
+    outputs: &[String],
+    log: &mut Transcript,
+) -> Result<Vec<String>> {
+    fs::create_dir_all(root.join("renders"))?;
+    let mut warnings = vec![];
+    for (i, output) in outputs.iter().enumerate() {
+        let dir = format!("scenes/scene-{:02}", i + 1);
+        let file = root.join(&dir).join("scene.json");
+        if !file.exists() {
+            hyperframes(root, &dir, &root.join(output), "mp4", log).await?;
+            continue;
+        }
+        let spec: Value = serde_json::from_slice(&fs::read(file)?)?;
+        match spec["engine"].as_str() {
+            Some("blender") => {
+                if !blender(project, root, &dir, output, &spec, log).await? {
+                    warnings.push(format!(
+                        "Scene {} uses a stub render. Missing Blender kit for {}.",
+                        i + 1,
+                        spec["model"]
+                    ));
+                }
+            }
+            Some("aivideo") => {
+                let prompt = spec["slots"]["prompt"].as_str().context("Missing prompt")?;
+                let count = spec["frames"].as_u64().context("Missing frames")?;
+                super::aivideo::generate(work, prompt, &root.join("clip.mp4")).await?;
+                composite(root, &dir, &["-i", "clip.mp4"], output, count, log).await?;
+            }
+            _ => anyhow::bail!("Unexpected engine"),
+        }
+    }
+    Ok(warnings)
 }
 fn stamp(t: f64) -> String {
     let ms = (t * 1000.).round() as u64;
@@ -325,11 +498,27 @@ pub(super) async fn assemble(
     .await?;
     Ok(())
 }
-pub(super) async fn qa(root: &Path, log: &mut Transcript) -> Result<Vec<String>> {
+pub(super) async fn qa(
+    root: &Path,
+    route: &school_core::video::VideoRoute,
+    log: &mut Transcript,
+) -> Result<Vec<String>> {
     let info = probe(root, "video.mp4", log).await?;
     let seconds = duration(&info)?;
     let streams = info["streams"].as_array().context("Missing streams")?;
     let mut warnings = vec![];
+    let mut budget = Budget::default();
+    for (idx, scene) in route.scenes.iter().enumerate() {
+        if let Some(engine @ ("blender" | "aivideo")) = scene.engine.as_deref() {
+            let path = format!("renders/scene-{:02}.mp4", idx + 1);
+            budget.add(engine, frames(&probe(root, &path, log).await?)?);
+        }
+    }
+    if budget.blender + budget.ai > 0
+        && let Err(issue) = budget.check(frames(&info)?)
+    {
+        warnings.push(issue.to_string());
+    }
     if seconds > 240. {
         warnings.push("H1: Video exceeds 240 seconds".into());
     }
@@ -407,5 +596,106 @@ mod tests {
         let rendered = build(source, &data).unwrap();
         assert_eq!(rendered, build(source, &data).unwrap());
         assert!(rendered.contains("6 blue") && !rendered.contains("<script>bad"));
+    }
+    #[test]
+    fn limits_include_exact_boundary_and_reject_one_extra_frame() {
+        let mut budget = Budget::default();
+        budget.add("blender", 130);
+        budget.add("blender", 270);
+        budget.add("aivideo", 180);
+        budget.add("aivideo", 20);
+        assert!(budget.check(1000).is_ok());
+        budget.add("blender", 1);
+        assert!(budget.check(1000).is_err());
+        let mut ai = Budget::default();
+        ai.add("aivideo", 181);
+        assert!(ai.check(1000).is_err());
+        let mut ai = Budget::default();
+        ai.add("aivideo", 100);
+        ai.add("aivideo", 101);
+        assert!(ai.check(1000).is_err());
+    }
+
+    #[tokio::test]
+    #[ignore = "requires Blender, HyperFrames, ffmpeg and ffprobe"]
+    async fn physics_composite_and_qa() -> Result<()> {
+        let project = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()?;
+        let scratch = project.join("data/work");
+        fs::create_dir_all(&scratch)?;
+        let tmp = tempfile::tempdir_in(scratch)?;
+        let root = tmp.path();
+        for path in [
+            "engines/blender/kit",
+            "scenes/scene-01",
+            "scenes/scene-02",
+            "voice",
+            "renders",
+        ] {
+            fs::create_dir_all(root.join(path))?;
+        }
+        fs::copy(
+            project.join("engines/blender/render_scene.py"),
+            root.join("engines/blender/render_scene.py"),
+        )?;
+        fs::write(
+            root.join("engines/blender/kit/motion.py"),
+            r#"
+import bpy
+def build(scene,spec):
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.background_type = "VIEWPORT"
+    scene.display.shading.background_color = (0.94,0.97,1)
+    scene.display.shading.color_type = "OBJECT"
+    bpy.ops.object.camera_add(location=(0,0,9))
+    scene.camera = bpy.context.object
+    bpy.ops.mesh.primitive_uv_sphere_add()
+    ball = bpy.context.object
+    ball.color = (0.02,0.19,0.9,1)
+    for frame,pos in [(1,(-1,0,0)),(spec["frames"],(1,0,2))]:
+        ball.location = pos
+        ball.keyframe_insert(data_path="location",frame=frame)
+"#,
+        )?;
+        let spec = json!({"model":"motion","frames":30,"engine":"blender"});
+        fs::write(
+            root.join("scenes/scene-01/scene.json"),
+            serde_json::to_vec(&spec)?,
+        )?;
+        for i in 1..=2 {
+            let html = build(
+                r#"<!DOCTYPE html><html><head><style>body{margin:0;background:{{bg}}}main{width:1920px;height:1080px;text-align:center;color:#1254ca;font:bold 64px sans-serif}div{padding-top:80px}</style></head><body><main data-composition-id="motion" data-start="0" data-duration="{{duration}}" data-width="1920" data-height="1080"><div>{{title}}</div></main></body></html>"#,
+                &json!({"duration":i,"bg":if i==1{"transparent"}else{"white"},"title":if i==1{"Motion in depth"}else{"Motion path"}}),
+            )?;
+            fs::write(root.join(format!("scenes/scene-{i:02}/index.html")), html)?;
+        }
+        let mut log = Transcript::default();
+        let run=async {
+            assert!(blender(root,root,"scenes/scene-01","renders/scene-01.mp4",&spec,&mut log).await?);
+            hyperframes(root,"scenes/scene-02",&root.join("renders/scene-02.mp4"),"mp4",&mut log).await?;
+            ff(root,&["-f","lavfi","-i","sine=frequency=440:duration=3","voice/narration.wav"],&mut log).await?;
+            fs::write(root.join("voice/timing.json"),br#"{"lines":[{"text":"Motion","words":[{"word":"Motion","start":0,"end":1}]}]}"#)?;
+            assemble(root,root,2,&mut log).await?;
+            let scene=|engine:&str|json!({"templateId":"motion","slots":{},"engine":engine,"lines":["A"]});
+            let mut route:school_core::video::VideoRoute=serde_json::from_value(json!({"scenes":[scene("blender"),scene("html")]}))?;
+            let warnings=qa(root,&route,&mut log).await?;
+            ensure!(warnings.is_empty(),"{warnings:?}");
+            route.scenes[1].engine=Some("blender".into());
+            ensure!(qa(root,&route,&mut log).await?.iter().any(|s|s.starts_with("E2:")),"QA did not reject excess 3D");
+            assert!(!blender(&project,root,"scenes/scene-01","renders/stub.mp4",&json!({"frames":30,"model":"missing-test-kit"}),&mut log).await?);
+            Ok::<(),anyhow::Error>(())
+        }.await;
+        if run.is_err() {
+            eprintln!(
+                "{}\n{}",
+                String::from_utf8_lossy(&log.stdout),
+                String::from_utf8_lossy(&log.stderr)
+            );
+        }
+        if std::env::var_os("KEEP_VIDEO_FIXTURE").is_some() {
+            eprintln!("Fixture in {}", tmp.keep().display());
+        }
+        run
     }
 }

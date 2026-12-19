@@ -1,9 +1,9 @@
-//! Phase 6b stage contracts and isolated Claude inputs.
-use super::{Work, media, pages::Transcript};
+//! Video stage contracts and isolated Claude inputs.
+use super::{Work, aivideo, media, pages::Transcript};
 use anyhow::{Context, Result, ensure};
 use school_core::{
     storage::Storage,
-    video::{RevisionPlan, VideoCheck, VideoRoute, VideoScript},
+    video::{RevisionPlan, RouteScene, VideoCheck, VideoRoute, VideoScript},
 };
 use serde_json::{Value, json};
 use std::{
@@ -47,13 +47,16 @@ fn subject(project: &Path, context: &Value) -> Result<String> {
         .unwrap_or(match lower.as_str() {
             "mathematics" | "maths" => "math",
             "english" | "arabic" => "language",
-            "biology" | "chemistry" | "physics" | "math" => &lower,
+            "biology" | "chemistry" | "physics" | "math" | "earth" | "space" => &lower,
+            "earth science" => "earth-science",
+            "space science" => "space-science",
             _ => "common",
         });
     Ok(slug(key)?.into())
 }
 fn kit(project: &Path, subject: &str, id: &str) -> Result<Option<PathBuf>> {
     let root = project.join("engines/hyperframes/kits");
+    let id = id.strip_prefix("blender:").unwrap_or(id);
     let (group, id) = id.split_once('/').unwrap_or((subject, id));
     ensure!(group == subject || group == "common", "Wrong subject kit");
     for folder in [group, "common"] {
@@ -91,6 +94,49 @@ fn check_script(script: &VideoScript, context: &Value) -> Result<()> {
     );
     Ok(())
 }
+fn model(scene: &RouteScene) -> Result<&str> {
+    let name = scene
+        .template_id
+        .strip_prefix("blender:")
+        .unwrap_or(&scene.template_id);
+    slug(name.rsplit('/').next().unwrap_or_default())
+}
+
+// Resolve kit metadata once and persist the engine with the versioned route.
+fn resolve_engines(root: &Path, group: &str, data: &mut Value, ai: bool) -> Result<()> {
+    for scene in data["scenes"].as_array_mut().context("Missing scenes")? {
+        let id = scene["templateId"].as_str().context("Missing template")?;
+        let mut declared = None;
+        if id != "custom"
+            && let Some(dir) = kit(root, group, id)?
+        {
+            let meta = dir.join("template.json");
+            if meta.is_file() {
+                declared = Some(
+                    read(&meta)?["engine"]
+                        .as_str()
+                        .context("Invalid template engine")?
+                        .to_owned(),
+                );
+            }
+        }
+        let expected = declared
+            .as_deref()
+            .or_else(|| id.starts_with("blender:").then_some("blender"));
+        let engine = scene["engine"].as_str().or(expected).unwrap_or("html");
+        ensure!(
+            expected.is_none_or(|e| e == engine),
+            "Engine differs from template"
+        );
+        ensure!(
+            engine != "aivideo" || ai,
+            "AI video disabled or unconfigured"
+        );
+        scene["engine"] = json!(engine);
+    }
+    Ok(())
+}
+
 fn check_route(
     root: &Path,
     subject: &str,
@@ -109,13 +155,48 @@ fn check_route(
         "Scenes must cover every line once in order"
     );
     for scene in &route.scenes {
-        ensure!(
-            !scene.lines.is_empty() && scene.engine.as_deref().unwrap_or("html") == "html",
-            "Expected nonempty HTML scene"
-        );
+        ensure!(!scene.lines.is_empty(), "Empty scene");
+        let engine = scene.engine.as_deref().unwrap_or("html");
+        match engine {
+            "html" => ensure!(
+                !scene.template_id.starts_with("blender:"),
+                "Expected Blender engine"
+            ),
+            "blender" => {
+                ensure!(
+                    matches!(
+                        subject,
+                        "physics"
+                            | "biology"
+                            | "chemistry"
+                            | "earth"
+                            | "space"
+                            | "earth-science"
+                            | "space-science"
+                    ),
+                    "E2: 3D requires a science subject"
+                );
+                ensure!(
+                    scene.reason.as_ref().is_some_and(|r| !r.trim().is_empty()),
+                    "E2: Explain the need for depth"
+                );
+                model(scene)?;
+            }
+            "aivideo" => ensure!(
+                scene
+                    .slots
+                    .get("prompt")
+                    .and_then(Value::as_str)
+                    .is_some_and(|p| !p.trim().is_empty()),
+                "E3: Missing b-roll prompt"
+            ),
+            _ => anyhow::bail!("Unknown scene engine"),
+        }
         if scene.template_id == "custom" {
             ensure!(
-                !custom && scene.reason.as_ref().is_some_and(|r| !r.trim().is_empty()),
+                engine == "html"
+                    && !custom
+                    && scene.reason.as_ref().is_some_and(|r| !r.trim().is_empty()),
                 "Only one custom scene with a reason is allowed"
             );
             custom = true;
@@ -141,7 +222,7 @@ impl Work<'_> {
     fn script(&self) -> Result<VideoScript> {
         Ok(serde_json::from_value(self.read_json("script.json")?)?)
     }
-    fn route(&self) -> Result<VideoRoute> {
+    pub(super) fn route(&self) -> Result<VideoRoute> {
         Ok(serde_json::from_value(self.read_json("route.json")?)?)
     }
     fn available(&self) -> Result<bool> {
@@ -202,16 +283,34 @@ impl Work<'_> {
             "voice" => outputs.extend(
                 (2..=self.script()?.lines.len()).map(|i| format!("voice/lines/{i:03}.mp3")),
             ),
-            "build-scenes" => *outputs = scenes(built)?,
-            "render" => {
-                *inputs = scenes(built)?;
-                *outputs = scenes(rendered)?;
+            "build-scenes" | "render" | "qa" => {
+                let route = self.route()?;
+                if name == "build-scenes" {
+                    *outputs = scenes(built)?;
+                }
+                if name == "render" {
+                    *inputs = scenes(built)?;
+                    *outputs = scenes(rendered)?;
+                }
+                if name == "qa" {
+                    outputs.push("contact.jpg".into());
+                    inputs.push("route.json".into());
+                }
+                for (idx, scene) in route.scenes.iter().enumerate() {
+                    if matches!(scene.engine.as_deref(), Some("blender" | "aivideo")) {
+                        let spec = format!("scenes/scene-{:02}/scene.json", idx + 1);
+                        match name {
+                            "build-scenes" => outputs.push(spec),
+                            "render" => inputs.push(spec),
+                            _ => inputs.push(rendered(idx + 1)),
+                        }
+                    }
+                }
             }
             "assemble" => {
                 inputs.extend(scenes(rendered)?.into_iter().skip(1));
                 inputs.push("voice/timing.json".into());
             }
-            "qa" => outputs.push("contact.jpg".into()),
             _ => {}
         }
         Ok(())
@@ -341,9 +440,14 @@ impl Work<'_> {
             "route" => {
                 let group = subject(project, &context)?;
                 task += &format!(
-                    "Choose HTML templates from {}/engines/hyperframes/kits/{group} or common. Inspect slots.schema.json. Use templateId and slots, lines in script order. At most one custom scene with reason. ",
+                    "Choose templates from {}/engines/hyperframes/kits/{group} or common. Inspect slots.schema.json and template.json. Default html. Use blender only for a science 3D kit with a reason explaining depth, max 40% of duration. Use templateId and slots, lines in script order. At most one custom scene with reason. ",
                     project.display()
                 );
+                task += if aivideo::enabled(self).await? {
+                    "E3: aivideo only for real-world b-roll with slots.prompt, max 6 seconds per clip and 20% overall, never diagrams or exact content. "
+                } else {
+                    "Never use aivideo. "
+                };
                 "video-route"
             }
             "scene-specs" => {
@@ -360,7 +464,7 @@ impl Work<'_> {
                 }
             }
             "qa" => {
-                h1 = media::qa(root, log).await?;
+                h1 = media::qa(root, &self.route()?, log).await?;
                 task += &format!(
                     "Check {rel}/contact.jpg (one frame per ten seconds) against H2, D4 and E. Include rule H2. "
                 );
@@ -377,7 +481,8 @@ impl Work<'_> {
                 let specs = read(&root.join("scenes/specs.json"))?;
                 let group = subject(project, &context)?;
                 let route = self.route()?;
-                let mut start = 0.;
+                let mut start: f64 = 0.;
+                let mut budget = media::Budget::default();
                 for (i, s) in route.scenes.iter().enumerate() {
                     let lines: Vec<_> = timing["lines"]
                         .as_array()
@@ -389,7 +494,21 @@ impl Work<'_> {
                     let end = lines.last().unwrap()["end"]
                         .as_f64()
                         .context("Missing end")?;
-                    let data = json!({"slots":s.slots,"timing":lines,"brand":brand,"start":start,"duration":end-start,"language":context["language"],"spec":specs.get(i.to_string())});
+                    ensure!(
+                        end > start && end.is_finite(),
+                        "Non-increasing scene timing"
+                    );
+                    let frames = (end * 30.).round() as u64 - (start * 30.).round() as u64;
+                    ensure!(frames > 0, "Scene shorter than one frame");
+                    let engine = s.engine.as_deref().unwrap_or("html");
+                    budget.add(engine, frames);
+                    let data = json!({"engine":engine,"frames":frames,"model":model(s)?,"slots":s.slots,"timing":lines,"brand":brand,"start":start,"duration":end-start,"language":context["language"],"spec":specs.get(i.to_string())});
+                    if engine != "html" {
+                        self.save(
+                            &format!("scenes/scene-{:02}/scene.json", i + 1),
+                            &serde_json::to_vec(&data)?,
+                        )?;
+                    }
                     let html = if s.template_id == "custom" {
                         media::custom(&data)?
                     } else {
@@ -400,10 +519,11 @@ impl Work<'_> {
                     self.save(&outputs[i], html.as_bytes())?;
                     start = end;
                 }
+                budget.check((start * 30.).round() as u64)?;
                 return Ok(vec![]);
             }
             "render" => {
-                media::render(root, inputs, outputs, log).await?;
+                warnings.extend(media::render(self, project, root, outputs, log).await?);
                 ""
             }
             "assemble" => {
@@ -441,6 +561,12 @@ impl Work<'_> {
             match name {
                 "script" => check_script(&serde_json::from_value(result.clone())?, &context)?,
                 "route" => {
+                    resolve_engines(
+                        project,
+                        &subject(project, &context)?,
+                        &mut result,
+                        aivideo::enabled(self).await?,
+                    )?;
                     let route: VideoRoute = serde_json::from_value(result.clone())?;
                     if !check_route(
                         project,
@@ -493,6 +619,7 @@ impl Work<'_> {
                     }
                     result["needsCorrection"] = json!(!warnings.is_empty());
                     result["passed"] = json!(warnings.is_empty());
+                    result["pass"] = json!(warnings.is_empty());
                     if let Some(issues) = result["bookIssues"].as_array() {
                         warnings.extend(issues.iter().map(|v| format!("Book: {v}")));
                     }
@@ -593,5 +720,30 @@ mod tests {
         missing["templateId"] = json!("missing");
         assert!(!check(missing, scene("B")).unwrap());
         assert!(kit(root, "math", "../unsafe").is_err());
+        let mut data = json!({"scenes":[scene("A"),custom("B")]});
+        fs::write(dir.join("template.json"), r#"{"engine":"blender"}"#).unwrap();
+        resolve_engines(root, "physics", &mut data, false).unwrap();
+        assert_eq!(data["scenes"][0]["engine"], "blender");
+        let verify = |data: &Value, group: &str| {
+            check_route(
+                root,
+                group,
+                &script,
+                &serde_json::from_value(data.clone()).unwrap(),
+            )
+        };
+        assert!(verify(&data, "physics").is_err());
+        data["scenes"][0]["reason"] = json!("Show the trajectory in depth");
+        assert!(verify(&data, "physics").unwrap());
+        assert!(verify(&data, "math").is_err());
+        data["scenes"][0]["engine"] = json!("html");
+        assert!(resolve_engines(root, "physics", &mut data, false).is_err());
+        fs::write(dir.join("template.json"), r#"{"engine":"aivideo"}"#).unwrap();
+        data["scenes"][0]["engine"] = json!("aivideo");
+        assert!(resolve_engines(root, "physics", &mut data, false).is_err());
+        resolve_engines(root, "physics", &mut data, true).unwrap();
+        assert!(verify(&data, "physics").is_err());
+        data["scenes"][0]["slots"]["prompt"] = json!("A stream");
+        assert!(verify(&data, "physics").unwrap());
     }
 }

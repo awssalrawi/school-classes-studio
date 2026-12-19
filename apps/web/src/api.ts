@@ -28,6 +28,7 @@ export type Details = Item & {
   criteriaCheck: unknown;
 };
 export type Settings = {
+  aiVideoEnabled: boolean;
   nightlyAt: string;
   reviewBacklogLimit: number;
   storageBackend: string;

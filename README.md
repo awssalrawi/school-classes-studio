@@ -70,7 +70,7 @@ Once a class is running or paused, `PATCH /api/classes/{id}/plan` accepts the or
 
 The stub uses the original text of each global note as an editable proposal. Accepting a proposal via `POST /api/criteria/proposals/{id}` updates the local `docs/VIDEO_CRITERIA.md` with a rule, version bump and feedback entry. This does not commit the file. Rejection leaves the document unchanged.
 
-Watch `curl -N http://127.0.0.1:4600/api/events` for JSON events. `GET /api/activity` returns active items and the latest 50 events since server start. `PUT /api/settings` accepts `nightlyAt` and `reviewBacklogLimit`. Provider availability and storage backend are read-only. Deleting a non-running class removes its database records and leaves files on disk.
+Watch `curl -N http://127.0.0.1:4600/api/events` for JSON events. `GET /api/activity` returns active items and the latest 50 events since server start. `PUT /api/settings` accepts `nightlyAt`, `reviewBacklogLimit` and `aiVideoEnabled`. Provider availability and storage backend are read-only. Deleting a non-running class removes its database records and leaves files on disk.
 
 ## Nightly runs
 
@@ -96,6 +96,14 @@ The default is 23:00 Mac local time. Set `NIGHTLY_AT=HH:MM` before startup or up
 Install `ffmpeg` and `ffprobe` and put the HyperFrames CLI on PATH (tested with `npm install -g hyperframes@0.10.50`). Alternatively set `HYPERFRAMES_BIN` to its absolute executable path. Sign in to Claude Code. Set `PIPELINE_MODE=video` and `ELEVENLABS_API_KEY` in `.env.local` and restart. Keep keys out of voice files. Each `common/sound/voices/{ar,en}.json` needs `language` and `voiceId`. The runner requests `eleven_v4` with timestamps. Supply `common/sound/music/bed.mp3` for optional background music.
 
 Script and criteria stages use their own `pipeline/<stage>/prompt.md` when present. Missing prompts, voices and templates can leave some stages on stubs. Missing kits yield a placeholder video. Invalid slots for an installed kit fail the route. Each live stage uses the same timeout, retry, checkpoint and version policy as page generation. See [the stage contracts](docs/ARCHITECTURE.md#3-pipeline-for-one-item) for the kit format.
+
+### Phase 6c scene engines
+
+Use the video setup above. Set `BLENDER_BIN` in `.env.local` to the Blender executable. Mixed renders use `blenderTimeoutSec` (three hours) unless `STAGE_TIMEOUT_RENDER` is set. Missing science models produce a stub and review warning. See [the kit contract](docs/ARCHITECTURE.md#phase-6c-scene-engines).
+
+AI video is off by default. To allow paid real-world b-roll, set `MINIMAX_API_KEY` in `.env.local`, restart Studio and turn on **Settings → AI video via MiniMax**. Turning it off stops new requests. It cannot cancel a job already submitted. No key is returned by the settings API.
+
+To test the compositor with a temporary motion fixture, export `BLENDER_BIN` and put HyperFrames, FFmpeg and ffprobe on PATH. Run `cargo test -p school-server --lib physics_composite_and_qa -- --ignored`. This uses a test tone and no paid calls.
 
 ### Optional macOS login agent
 
