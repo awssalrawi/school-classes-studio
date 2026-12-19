@@ -6,3 +6,4 @@ pub mod ingest;
 pub mod pages;
 pub mod render;
 pub mod storage;
+pub mod video;

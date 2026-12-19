@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RevisionPlan",
+  "type": "object",
+  "properties": {
+    "instructions": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "proposals": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/RuleProposal"
+      }
+    },
+    "rerunFrom": {
+      "type": "string"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "rerunFrom",
+    "stages",
+    "instructions"
+  ],
+  "$defs": {
+    "RuleProposal": {
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "replacesRuleId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ruleText": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "noteId",
+        "ruleText",
+        "section"
+      ]
+    }
+  }
+}

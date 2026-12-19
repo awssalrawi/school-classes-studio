@@ -120,13 +120,19 @@ function PageFrame({ url, onPin }: { url: string; onPin?: (s: string) => void })
     return () => window.removeEventListener("message", message);
   }, [onPin]);
   if (!html.data) return <State error={html.error} />;
+  // srcdoc resolves sibling files against the dashboard. Keep fragment links
+  // in the frame and resolve only the three versioned media references.
+  const page = html.data.replace(
+    /(src|poster)="(video\.mp4|thumb\.jpg|captions\.vtt)"/g,
+    (_, attr: string, file: string) => `${attr}="${new URL(file, new URL(url, location.href)).href}"`,
+  );
   return (
     <iframe
       ref={frame}
       sandbox="allow-scripts"
       title="Page preview"
       dir="auto"
-      srcDoc={prefix + html.data + direction + (onPin ? bridge : "")}
+      srcDoc={prefix + page + direction + (onPin ? bridge : "")}
     />
   );
 }

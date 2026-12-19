@@ -34,6 +34,7 @@ fn prompt(kind: ItemKind) -> &'static str {
 }
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub(super) enum Executor {
+    Video,
     Stub,
     Context,
     Writer,
@@ -48,6 +49,9 @@ impl Executor {
             return Self::Stub;
         };
         let project = &engine.project;
+        if work.pipeline.video && work.video_enabled(name) {
+            return Self::Video;
+        }
         match name {
             "context" => Self::Context,
             "publish" => Self::Publish,
@@ -223,7 +227,7 @@ fn review(bytes: &[u8], kind: ItemKind) -> Result<(Value, Vec<String>)> {
 }
 
 impl Engine {
-    async fn invoke(
+    pub(super) async fn invoke(
         &self,
         agent: &str,
         task: String,
@@ -257,6 +261,7 @@ impl Engine {
             "Read(./docs/VIDEO_CRITERIA.md)",
             "Read(./pipeline/**)",
             "Read(./engines/pages/**)",
+            "Read(./engines/hyperframes/kits/**)",
             "Read(./common/brand/brand.json)",
         ])
         .arg(format!("Read(./{relative}/**)"));
@@ -406,7 +411,10 @@ impl Work<'_> {
                     serde_json::from_slice(&self.app.storage.get(&self.key("context.json"))?)?;
                 let typed = validate(&value, self.kind, &context)?;
                 let project = engine.project.clone();
-                let meta = metadata(&context, self.item, self.version);
+                let mut meta = metadata(&context, self.item, self.version);
+                if self.kind == ItemKind::Video && self.pipeline.video {
+                    meta["video"] = json!(self.read_json("qa.json")?["stub"] != true);
+                }
                 let html = tokio::task::spawn_blocking(move || {
                     school_core::render::render_page(&project, &typed, &meta)
                 })
@@ -416,7 +424,7 @@ impl Work<'_> {
             Executor::Publish => {
                 self.save("publish.json",&serde_json::to_vec(&json!({"itemId":self.item,"version":self.version,"page":format!("{page}.html")}))?)?;
             }
-            Executor::Stub => unreachable!(),
+            Executor::Video | Executor::Stub => unreachable!(),
         }
         Ok(vec![])
     }

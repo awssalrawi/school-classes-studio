@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SceneSpec",
+  "type": "object",
+  "properties": {
+    "elements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SceneElement"
+      },
+      "minItems": 1
+    },
+    "timeline": {
+      "type": "array",
+      "items": true
+    }
+  },
+  "required": [
+    "elements",
+    "timeline"
+  ],
+  "$defs": {
+    "SceneElement": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "number",
+          "format": "double",
+          "minimum": 0.01
+        },
+        "start": {
+          "type": "number",
+          "format": "double",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number",
+          "format": "double",
+          "maximum": 0.95,
+          "minimum": 0.05
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "maximum": 0.87,
+          "minimum": 0.05
+        }
+      },
+      "required": [
+        "text",
+        "x",
+        "y",
+        "start",
+        "duration"
+      ]
+    }
+  }
+}

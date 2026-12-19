@@ -40,6 +40,7 @@ async fn serve(port: u16) -> io::Result<()> {
     let pool = db::open("data/school.db").await.map_err(io::Error::other)?;
     let mut studio = Studio::new(pool, LocalStorage::from_env()?, "docs/VIDEO_CRITERIA.md");
     match env::var("PIPELINE_MODE").unwrap_or_default().as_str() {
+        "video" => studio = studio.with_video_pipeline(env::current_dir()?, "claude".into()),
         "pages" => {
             studio = studio.with_page_pipeline(env::current_dir()?, "claude".into());
         }
@@ -49,7 +50,7 @@ async fn serve(port: u16) -> io::Result<()> {
         "" => println!("Item generation disabled. Set PIPELINE_MODE=stub for placeholder runs."),
         _ => {
             return Err(io::Error::other(
-                "Unsupported PIPELINE_MODE. Use pages, stub or leave it unset.",
+                "Unsupported PIPELINE_MODE. Use video, pages, stub or leave it unset.",
             ));
         }
     }

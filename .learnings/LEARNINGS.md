@@ -15,6 +15,11 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-19 Separate media probe output from the reviewer response
+- Category / Area / Status: correction / video / resolved
+- What happened: QA logged both ffprobe and Claude output. Parsing the entire log as one JSON object failed on live renders.
+- What to do next time: Preserve all diagnostics and parse only the current command’s response.
+
 ## 2026-12-19 Resolve agent input paths from the actual project root
 - Category / Area / Status: correction / backend / resolved
 - What happened: In a nested test site the reviewer resolved relative paths from the enclosing Git checkout. The noninteractive read rules denied those paths.
