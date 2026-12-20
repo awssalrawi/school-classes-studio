@@ -517,9 +517,9 @@ pub(super) async fn assemble(
             "-i",
             music.to_str().context("Invalid music path")?,
         ]);
-        "[1:a]loudnorm=I=-16:TP=-1.5:LRA=7[v];[2:a]volume=-36dB[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.87:level=false[a]"
+        "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[v];[2:a]volume=-36dB[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.75:level=false[a]"
     } else {
-        "[1:a]loudnorm=I=-16:TP=-1.5:LRA=7[a]"
+        "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[a]"
     };
     args.extend([
         "-filter_complex",

@@ -15,7 +15,7 @@ html,body{margin:0;background:var(--bg)}
 #stage{position:absolute;inset:0}
 .bar{position:absolute;top:0;inset-inline:0;height:14px;background:var(--accent,var(--primary))}
 .safe{position:absolute;top:96px;bottom:150px;inset-inline:96px;display:flex;flex-direction:column;justify-content:center;gap:40px}
-.label{font-size:40px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
+.label{font-size:54px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
 .title{font-size:84px;font-weight:700;line-height:1.25}
 .big{font-size:104px;font-weight:700;line-height:1.2}
 .text{font-size:56px;font-weight:500;line-height:1.5}
@@ -122,10 +122,10 @@ const wide = SL.groups.length === 1 ? 1100 : SL.groups.length === 2 ? 560 : 420;
 SL.groups.forEach((g, i) => {
   const el = make("div", "g" + (g.unknown ? " unknown" : ""), groups);
   const box = make("div", "icons", el); box.style.maxWidth = wide + "px";
-  const n = g.show || 1, size = n === 1 ? 240 : n <= 3 ? 160 : n <= 6 ? 130 : 104;
+  const n = g.show || 1, size = n === 1 ? 240 : n <= 3 ? 160 : n <= 6 ? 130 : n <= 9 ? 110 : 92;
   for (let k = 0; k < n; k++) icon(g.icon, size, box);
   rich(make("div", "cap", el), g.caption);
-  if (g.value) rich(make("div", "val", el), g.value);
+  if (g.value) { const v = rich(make("div", "val", el), g.value); v.dir = "auto"; }
   enter(el, times[i]);
   if (times[i] >= 0.4) tl.fromTo(box.children, { scale: 0.6 }, { scale: 1, duration: 0.4, stagger: 0.04, ease: "back.out(1.6)" }, times[i]);
   if (g.unknown) tl.to(el, { scale: 1.05, duration: 0.5, yoyo: true, repeat: 1, ease: "power1.inOut" }, SL.askAt ? at(SL.askAt, 0.2) : Math.min(D - 1.2, times[i] + 1));

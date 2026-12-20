@@ -11,7 +11,8 @@
     "label": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 40
+      "maxLength": 60,
+      "description": "heading or question; equations in $…$"
     },
     "min": {
       "type": "integer",

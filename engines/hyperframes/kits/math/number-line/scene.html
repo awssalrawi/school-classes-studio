@@ -15,7 +15,7 @@ html,body{margin:0;background:var(--bg)}
 #stage{position:absolute;inset:0}
 .bar{position:absolute;top:0;inset-inline:0;height:14px;background:var(--accent,var(--primary))}
 .safe{position:absolute;top:96px;bottom:150px;inset-inline:96px;display:flex;flex-direction:column;justify-content:center;gap:40px}
-.label{font-size:40px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
+.label{font-size:54px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
 .title{font-size:84px;font-weight:700;line-height:1.25}
 .big{font-size:104px;font-weight:700;line-height:1.2}
 .text{font-size:56px;font-weight:500;line-height:1.5}
@@ -30,11 +30,12 @@ html,body{margin:0;background:var(--bg)}
 .row{display:flex;gap:32px;align-items:center}
 /* BASE-CSS:END */
 #root{--accent:{{ brand.subjectAccents.math }}}
+#label{font-size:76px;color:var(--ink)}
 svg{width:1700px;height:520px;overflow:visible;direction:ltr}
 svg text{direction:ltr;unicode-bidi:isolate}
-.tick text{font:500 40px 'Inter',sans-serif;fill:var(--ink)}
-.pt text{font:700 48px 'Inter',sans-serif;fill:var(--accent)}
-.jump text{font:700 44px 'Inter',sans-serif;fill:var(--warn)}
+.tick text{font:500 50px 'Inter',sans-serif;fill:var(--ink)}
+.pt text{font:700 64px 'Inter',sans-serif;fill:var(--accent)}
+.jump text{font:700 60px 'Inter',sans-serif;fill:var(--warn)}
 </style>
 </head>
 <body>
@@ -104,7 +105,7 @@ const axis = el("line", { x1: 40, y1: Y, x2: 1660, y2: Y, stroke: "#0F172A", "st
 const ticks = el("g", { class: "tick" });
 for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
   el("line", { x1: X(v), y1: Y - 18, x2: X(v), y2: Y + 18, stroke: "#0F172A", "stroke-width": v === 0 ? 6 : 3 }, ticks);
-  const t = el("text", { x: X(v), y: Y + 78, "text-anchor": "middle" }, ticks); t.textContent = String(v).replace("-", "−");
+  const t = el("text", { x: X(v), y: Y + 84, "text-anchor": "middle" }, ticks); t.textContent = String(v).replace("-", "−");
 }
 (SL.jumps || []).forEach((j, i) => {
   const g = el("g", { class: "jump" }); const x1 = X(j.from), x2 = X(j.to), h = 150 + 30 * i;
@@ -118,7 +119,7 @@ for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
 SL.points.forEach((pt, i) => {
   const g = el("g", { class: "pt" });
   el("circle", { cx: X(pt.value), cy: Y, r: 20, fill: accent }, g);
-  const t = el("text", { x: X(pt.value), y: Y - 46, "text-anchor": "middle" }, g); t.textContent = (pt.label || String(pt.value)).replace("-", "−");
+  const t = el("text", { x: X(pt.value), y: (SL.jumps || []).length ? Y + 172 : Y - 46, "text-anchor": "middle" }, g); t.textContent = (pt.label || String(pt.value)).replace("-", "−");
   tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: 0.4 }, pt.at ? at(pt.at, 0.1) : nth(i) + 0.2);
 });
 window.__timelines["scene"] = tl;

@@ -32,6 +32,7 @@ You turn an approved `script.json` into `route.json`: you group lines into scene
 - Word problem: `story` first, always before its equation. Whole and parts: `bar-model`. Why we do the same on both sides: `balance-scale`. A term crossing `=`: `move-term`, with `becomes` carrying the opposite sign. Never use `move-term` for a multiplier or divisor.
 - At least 3 scenes with shapes (`story`, `bar-model`, `balance-scale`, `move-term`, `number-line`), and never more than 2 equation or text scenes in a row (M6).
 - Spread `at` line ids over the scene's lines, so that something changes with every sentence (M8).
+- Put every equation inside a text slot in `$…$`, for example `جِدْ قيمة $X$: $X + 11 = -33$`.
 - Icons in `story` stand for the group. Pick the closest one, and put the real number in `value`.
 
 ## Rules

@@ -15,7 +15,7 @@ html,body{margin:0;background:var(--bg)}
 #stage{position:absolute;inset:0}
 .bar{position:absolute;top:0;inset-inline:0;height:14px;background:var(--accent,var(--primary))}
 .safe{position:absolute;top:96px;bottom:150px;inset-inline:96px;display:flex;flex-direction:column;justify-content:center;gap:40px}
-.label{font-size:40px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
+.label{font-size:54px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
 .title{font-size:84px;font-weight:700;line-height:1.25}
 .big{font-size:104px;font-weight:700;line-height:1.2}
 .text{font-size:56px;font-weight:500;line-height:1.5}
@@ -30,11 +30,13 @@ html,body{margin:0;background:var(--bg)}
 .row{display:flex;gap:32px;align-items:center}
 /* BASE-CSS:END */
 #root{--accent:{{ brand.subjectAccents.math }}}
-#prob{max-width:1600px;font-size:72px;font-weight:700}
+#prob{max-width:1600px;font-size:88px;font-weight:700}
 .steps{display:flex;flex-direction:column;gap:26px;align-items:center}
 .st{display:flex;gap:40px;align-items:center;justify-content:center}
 .st .m{font-size:104px}
-.st .why{font-size:48px;color:var(--primary-dark);background:var(--tint);border-radius:999px;padding:8px 32px}
+.steps.few .m{font-size:132px}
+.st .why{font-size:54px;color:var(--primary-dark);background:var(--tint);border-radius:999px;padding:8px 32px}
+#label{font-size:48px}
 #ans{border:4px solid var(--accent);border-radius:var(--radius);padding:14px 40px;font-size:80px;font-weight:700;background:#fff}
 </style>
 </head>
@@ -99,6 +101,7 @@ function mark(target, t) { tl.fromTo(target, { color: "inherit", scale: 1 }, { c
 rich(document.getElementById("label"), SL.label || (S.language === "ar" ? "مثال" : "Example"));
 rich(document.getElementById("prob"), SL.problem);
 enter("#label", 0); enter("#prob", 0.15);
+if (SL.steps.length <= 2) document.getElementById("steps").classList.add("few");
 const box = document.getElementById("steps"), times = when(SL.steps);
 SL.steps.forEach((s, i) => {
   const row = make("div", "st", box);

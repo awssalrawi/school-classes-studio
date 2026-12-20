@@ -15,7 +15,7 @@ html,body{margin:0;background:var(--bg)}
 #stage{position:absolute;inset:0}
 .bar{position:absolute;top:0;inset-inline:0;height:14px;background:var(--accent,var(--primary))}
 .safe{position:absolute;top:96px;bottom:150px;inset-inline:96px;display:flex;flex-direction:column;justify-content:center;gap:40px}
-.label{font-size:40px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
+.label{font-size:54px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
 .title{font-size:84px;font-weight:700;line-height:1.25}
 .big{font-size:104px;font-weight:700;line-height:1.2}
 .text{font-size:56px;font-weight:500;line-height:1.5}
@@ -40,7 +40,7 @@ html,body{margin:0;background:var(--bg)}
 .cap{font-size:46px;font-weight:600;white-space:nowrap}
 .vals{position:relative;height:100px;width:100%}
 .vals>div{position:absolute;inset:0;text-align:center;font-size:84px;font-weight:700;line-height:100px}
-.eqs{display:flex;gap:80px;justify-content:center;direction:ltr;font-size:92px;min-height:120px}
+.eqs{display:flex;flex-direction:column;gap:12px;align-items:center;direction:ltr;font-size:96px}
 </style>
 </head>
 <body>
@@ -102,7 +102,7 @@ function mark(target, t) { tl.fromTo(target, { color: "inherit", scale: 1 }, { c
 /* BASE-JS:END */
 if (SL.label) rich(document.getElementById("label"), SL.label); else document.getElementById("label").remove();
 const tot = document.getElementById("tot"), one = make("span", "", tot), two = make("span", "", tot);
-one.dir = "auto"; rich(one, SL.total.label); rich(two, SL.total.value);
+one.dir = "auto"; two.dir = "auto"; rich(one, SL.total.label); rich(two, SL.total.value);
 const parts = document.getElementById("parts"), times = when(SL.parts);
 SL.parts.forEach((p, i) => {
   const e = make("div", "p" + (p.unknown ? " unknown" : ""), parts); e.style.flex = (p.weight || 1) + " 1 0";
