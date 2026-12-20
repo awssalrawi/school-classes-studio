@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "left",
+    "right",
+    "equation"
+  ],
+  "properties": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "small heading, optional"
+    },
+    "left": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12,
+            "description": "LaTeX, e.g. X or 25"
+          },
+          "unknown": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "right": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12,
+            "description": "LaTeX, e.g. X or 25"
+          },
+          "unknown": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "equation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "LaTeX without $"
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "left",
+        "right",
+        "equation"
+      ],
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "^L[0-9]+[a-z]?$",
+          "description": "line id from script.json"
+        },
+        "left": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12,
+                "description": "LaTeX, e.g. X or 25"
+              },
+              "unknown": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "right": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12,
+                "description": "LaTeX, e.g. X or 25"
+              },
+              "unknown": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "equation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "LaTeX after the change"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "what is done to both sides"
+        }
+      },
+      "description": "the same operation on both sides; the beam tips after the left change and levels after the right"
+    }
+  }
+}

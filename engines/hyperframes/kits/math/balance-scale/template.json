@@ -1,0 +1,7 @@
+{
+  "title": "Balance scale",
+  "use": "Show what '=' means and why the same operation is done on both sides of an equation. Best before the sign-change rule (M7).",
+  "minSec": 6,
+  "maxSec": 25,
+  "engine": "html"
+}

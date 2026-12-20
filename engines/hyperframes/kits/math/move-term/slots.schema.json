@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "left",
+    "right",
+    "move"
+  ],
+  "properties": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "small heading, optional"
+    },
+    "left": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 12,
+        "description": "LaTeX term with its sign, e.g. X or + 25"
+      }
+    },
+    "right": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 12,
+        "description": "LaTeX term"
+      }
+    },
+    "move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "index",
+        "becomes",
+        "at"
+      ],
+      "properties": {
+        "from": {
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "becomes": {
+          "type": "string",
+          "pattern": "^[+-] ?[^ ].*$",
+          "maxLength": 12,
+          "description": "the term after crossing, opposite sign, e.g. - 25"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^L[0-9]+[a-z]?$",
+          "description": "line id from script.json"
+        }
+      }
+    },
+    "result": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "LaTeX result, optional"
+    },
+    "resultAt": {
+      "type": "string",
+      "pattern": "^L[0-9]+[a-z]?$",
+      "description": "line id from script.json"
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "the rule in words"
+    }
+  }
+}

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head><meta charset="utf-8">
+<!-- Kit template: math/balance-scale. Data contract: engines/hyperframes/README.md -->
+<style>{{ assets.fonts_css|safe }}</style>
+<style>{{ assets.katex_css|safe }}</style>
+<script>{{ assets.gsap_js|safe }}</script>
+<script>{{ assets.katex_js|safe }}</script>
+<style>
+/* BASE-CSS:START */
+/* Shared look for every kit scene. Edit here, then run: python3 engines/hyperframes/kits/sync_base.py */
+:root{--primary:{{ brand.colors.primary }};--primary-dark:{{ brand.colors.primaryDark }};--tint:{{ brand.colors.primaryTint }};--ink:{{ brand.colors.ink }};--muted:{{ brand.colors.muted }};--line:{{ brand.colors.line }};--bg:{{ brand.colors.background }};--ok:{{ brand.colors.success }};--warn:{{ brand.colors.warning }};--radius:{{ brand.radius }}px}
+html,body{margin:0;background:var(--bg)}
+#root{position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic','Inter',sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0}
+.bar{position:absolute;top:0;inset-inline:0;height:14px;background:var(--accent,var(--primary))}
+.safe{position:absolute;top:96px;bottom:150px;inset-inline:96px;display:flex;flex-direction:column;justify-content:center;gap:40px}
+.label{font-size:40px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
+.title{font-size:84px;font-weight:700;line-height:1.25}
+.big{font-size:104px;font-weight:700;line-height:1.2}
+.text{font-size:56px;font-weight:500;line-height:1.5}
+.small{font-size:40px;color:var(--muted);line-height:1.4}
+.card{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:40px 56px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.chip{display:inline-block;background:var(--tint);color:var(--primary-dark);border-radius:999px;padding:10px 32px;font-size:40px;font-weight:600}
+.hl{color:var(--accent,var(--primary))}
+.ok{color:var(--ok)}
+.katex{direction:ltr;unicode-bidi:isolate;font-size:1.05em}
+.math{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.center{text-align:center;align-items:center}
+.row{display:flex;gap:32px;align-items:center}
+/* BASE-CSS:END */
+#root{--accent:{{ brand.subjectAccents.math }}}
+#label{position:absolute;top:70px;inset-inline:96px;text-align:center;font-size:56px}
+#beam{position:absolute;left:360px;top:560px;width:1200px;height:22px;border-radius:11px;background:var(--primary-dark);direction:ltr}
+.post{position:absolute;left:944px;top:566px;width:32px;height:250px;background:var(--primary-dark);border-radius:8px}
+.foot{position:absolute;left:800px;top:806px;width:320px;height:28px;border-radius:14px;background:var(--primary-dark)}
+.hub{position:absolute;left:926px;top:537px;width:68px;height:68px;border-radius:50%;background:#fff;border:12px solid var(--primary-dark);box-sizing:border-box}
+.pan{position:absolute;width:660px;bottom:22px;height:250px;direction:ltr}
+.pan.l{left:-130px}.pan.r{right:-130px}
+.plate{position:absolute;bottom:0;left:30px;right:30px;height:16px;border-radius:8px;background:#7DD3FC}
+.set{position:absolute;inset:auto 0 16px 0;display:flex;gap:16px;justify-content:center;align-items:flex-end}
+.w{min-width:150px;height:150px;padding:0 26px;box-sizing:border-box;border-radius:22px;background:var(--primary);color:#fff;font-size:76px;display:flex;align-items:center;justify-content:center}
+.w.unknown{background:#FEF3C7;color:#92400E;border:5px dashed var(--warn)}
+.eqs{position:absolute;top:160px;left:0;right:0;height:130px;direction:ltr}
+.eqs .q{position:absolute;inset:0;text-align:center;font-size:100px}
+#note{position:absolute;top:850px;inset-inline:96px;text-align:center;font-size:56px;font-weight:600;color:var(--primary-dark)}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="scene" data-start="0" data-duration="{{ duration }}" data-width="1920" data-height="1080">
+<div id="stage" class="clip" data-start="0" data-duration="{{ duration }}" data-track-index="1">
+<div class="bar"></div>
+<div id="label" class="label"></div>
+<div id="eqs" class="eqs"></div>
+<div class="post"></div><div class="foot"></div>
+<div id="beam"><div class="pan l"><div class="plate"></div></div><div class="pan r"><div class="plate"></div></div></div>
+<div class="hub"></div>
+<div id="note"></div>
+</div>
+</div>
+</div>
+<script>
+/* BASE-JS:START */
+/* Shared helpers for every kit scene. Edit here, then run: python3 engines/hyperframes/kits/sync_base.py */
+const S = window.SCENE, D = S.duration, SL = S.slots;
+const tl = gsap.timeline({ paused: true });
+/* Local time (s) of a line id; f = 0 start, 1 end. Unknown ids fall back to `dflt`. Always leaves 0.3 s before the end. */
+function at(id, f, dflt) {
+  const l = S.timing.find(x => x.id === id);
+  const t = l ? (l.start - S.start) + (f || 0) * (l.end - l.start) : (dflt === undefined ? 0 : dflt);
+  return Math.min(Math.max(0, t), Math.max(0, D - 0.3));
+}
+/* Start time of the n-th line in this scene (0-based), for slots without explicit ids. */
+function nth(n) { const l = S.timing[Math.min(n, S.timing.length - 1)]; return l ? at(l.id) : 0; }
+/* Fill an element with plain text where $...$ parts become KaTeX. Never uses innerHTML for content. */
+function rich(el, text) {
+  el.textContent = "";
+  String(text == null ? "" : text).split(/(\$[^$]+\$)/).forEach(part => {
+    if (part.length > 2 && part[0] === "$" && part[part.length - 1] === "$") {
+      const span = document.createElement("span"); span.className = "math";
+      katex.render(part.slice(1, -1), span, { throwOnError: false, output: "html" });
+      el.appendChild(span);
+    } else if (part) el.appendChild(document.createTextNode(part));
+  });
+  return el;
+}
+function tex(el, src, display) { katex.render(String(src), el, { throwOnError: false, displayMode: !!display, output: "html" }); el.classList.add("math"); return el; }
+function make(tag, cls, parent) { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+/* Calm entrance (E6): fade and rise, 0.5 s. Anything due in the first 0.4 s is already there on frame 0 (M8: no empty frames). */
+function enter(target, t, dy) {
+  if (t < 0.4) { tl.set(target, { opacity: 1, y: 0 }, 0); return; }
+  tl.fromTo(target, { opacity: 0, y: dy === undefined ? 24 : dy }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, t);
+}
+/* Reveal times for a list with optional `at` line ids. Items that share a line are spread over it, and with
+   `first` the first item is on screen from frame 0, so a scene never opens empty. */
+function when(items, first) {
+  const times = items.map((s, i) => {
+    if (!s.at) return nth(i);
+    const same = items.filter(x => x.at === s.at), k = same.indexOf(s);
+    return at(s.at, same.length > 1 ? 0.05 + 0.85 * k / same.length : 0.05);
+  });
+  if (first) times[0] = 0;
+  return times;
+}
+function colour(name) { return getComputedStyle(document.getElementById("root")).getPropertyValue("--" + name).trim(); }
+function mark(target, t) { tl.fromTo(target, { color: "inherit", scale: 1 }, { color: "var(--accent, var(--primary))", scale: 1.06, duration: 0.4, ease: "power2.out" }, t); }
+/* BASE-JS:END */
+if (SL.label) rich(document.getElementById("label"), SL.label); else document.getElementById("label").remove();
+const L = document.querySelector(".pan.l"), R = document.querySelector(".pan.r");
+function fill(pan, list) { const set = make("div", "set", pan); list.forEach(b => tex(make("span", "", make("div", "w" + (b.unknown ? " unknown" : ""), set)), b.text)); return set; }
+function eq(src) { const q = make("div", "q", document.getElementById("eqs")); tex(make("span", "", q), src); return q; }
+let l = fill(L, SL.left), r = fill(R, SL.right), q = eq(SL.equation);
+const note = document.getElementById("note"), E = { duration: 0.5, ease: "power2.inOut" };
+if (SL.change) {
+  const c = SL.change, t = at(c.at, 0.12), line = S.timing.find(x => x.id === c.at);
+  /* One side changes and the beam tips; then the same on the other side, and it is level again. */
+  const t2 = Math.min(t + Math.max(1.4, line ? (line.end - line.start) * 0.4 : 1.4), D - 0.9);
+  const l2 = fill(L, c.left), r2 = fill(R, c.right), q2 = eq(c.equation);
+  tl.set([l2, r2, q2], { opacity: 0 }, 0);
+  tl.to(l, { opacity: 0, y: -90, ...E }, t); tl.to(l2, { opacity: 1, ...E }, t + 0.2);
+  tl.to("#beam", { rotation: 5, duration: 0.6, ease: "power2.out" }, t + 0.2);
+  tl.to(r, { opacity: 0, y: -90, ...E }, t2); tl.to(r2, { opacity: 1, ...E }, t2 + 0.2);
+  tl.to("#beam", { rotation: 0, duration: 0.6, ease: "power2.out" }, t2 + 0.2);
+  tl.to(q, { opacity: 0, ...E }, t2); tl.to(q2, { opacity: 1, ...E }, t2 + 0.2);
+  if (c.note) { rich(note, c.note); enter(note, t); } else note.remove();
+} else note.remove();
+window.__timelines["scene"] = tl;
+</script>
+</body>
+</html>

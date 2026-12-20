@@ -323,6 +323,9 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
             continue;
         }
         for file in result.files {
+            if file == "captions.vtt" && result.real && !work.subtitles()? {
+                continue;
+            }
             if matches!(
                 file.as_str(),
                 "script.json"

@@ -1,17 +1,17 @@
-# Video Criteria (v2, 2026-12-18)
+# Video Criteria (v3, 2026-12-20)
 
 The standard every lesson video and practice file must meet. The `criteria-reviewer` agent checks each rule by its ID. When the user gives feedback, add it to the log at the bottom, turn it into a rule (new ID or edited rule), and bump the version. Never delete a rule silently: mark it `retired` with the date.
 
 ## A. Length and pace
 - **A1** Total length ≤ 240 s (4:00). Target 150–210 s.
-- **A2** Arabic narration at about 100 words per minute (≈ 250–350 words); English at about 130 wpm (≈ 330–450 words).
+- **A2** Arabic narration at about 100 words per minute (≈ 250–350 words); English at about 130 wpm (≈ 330–450 words). Maths is slower: see M1.
 - **A3** One video teaches **one idea** from its book pages. If the pages hold more, the curriculum plan must split them.
 
 ## B. Structure
 - **B1** Hook in the first 5 s: a question, a surprising fact, a real-life example or a short puzzle tied to the lesson. No logo or slow title first.
-- **B2** Then: what you will learn (one sentence) → explanation in small steps → one worked example → a 2–3 line recap → one quick check question the student answers in their head.
+- **B2** Then: what you will learn (one sentence) → explanation in small steps → one worked example (maths: see M5 for a short second one) → a 2–3 line recap → one quick check question the student answers in their head.
 - **B3** A visual change at least every 8–12 s; a new beat (example, reveal, question) every 30–40 s.
-- **B4** End card (≤ 4 s): lesson title, grade and subject, "next lesson" title.
+- **B4** End card (≤ 4 s): lesson title, grade and subject, "next lesson" title. Maths: ≤ 6 s, because the speech is slower.
 
 ## C. Accuracy
 - **C1** Every fact, formula, definition, date and example comes from the item's book pages (`context.json`). The script lists the page for each fact.
@@ -23,15 +23,26 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 - **D1** Narration language: Arabic (Modern Standard Arabic, clear and friendly for teenagers) for every subject except English, which is narrated in English with key words also shown in Arabic when useful.
 - **D2** Speak to the student as "you". Short sentences. No slang.
 - **D3** Numbers, formulas and symbols are written for TTS in words in the `tts` field, and shown exactly as the book writes them on screen.
-- **D4** On-screen text ≤ 6 words per card; captions on by default; Arabic is right-to-left and shaped correctly (always HTML overlay).
+- **D4** On-screen text ≤ 6 words per card; captions on by default, except maths, which has none (M3); Arabic is right-to-left and shaped correctly (always HTML overlay).
 
 ## E. Visual
 - **E1** **2D by default** (HyperFrames): clean flat motion graphics, diagrams that build step by step, kinetic text, highlighted book figures re-drawn (never screenshots of the book).
 - **E2** **3D only when depth explains the idea**: physics theory (forces in space, fields, optics, motion paths), biology (cells, bacteria, viruses, organs), chemistry (molecules, crystal structures), earth/space science. At most 40 % of a video's length is 3D. The route must give the reason per 3D scene.
 - **E3** AI-generated video clips (when the provider is enabled) only for short real-world b-roll (≤ 6 s each, ≤ 20 % of the video), never for diagrams, text, formulas or anything that must be exact.
 - **E4** Brand: blue primary palette from `common/brand/brand.json`, one accent per subject, white or very light backgrounds for diagrams, high contrast (WCAG AA for text).
-- **E5** 1920×1080, 30 fps, safe margins 5 %. No text in the bottom 12 % except captions.
+- **E5** 1920×1080, 30 fps, safe margins 5 %. No text in the bottom 12 % except captions, where a subject has them.
 - **E6** Motion is calm and purposeful: no idle wobble, no flashing, transitions ≤ 0.6 s.
+
+## M. Maths videos
+These rules apply to every maths video, on top of the others. Where they differ from A–F, these win.
+- **M1 Slow and calm pace.** The voice speaks at about 0.92 of its normal speed (1.0 was too fast for Awss, 0.85 too slow), with a pause of about 0.7 s after every sentence and 1–1.5 s after a new rule, a question or a result. In Arabic that is 250–310 spoken words (counted in `tts`) and a target length of 190–230 s, never over 240 s (A1). If it does not fit, teach less, never faster.
+- **M2 Calm, quiet voice.** A soft, warm female teacher's voice. No excited or advertising tone, no exclamation marks in `tts`.
+- **M3 No subtitles.** Maths videos have no captions, on screen or in the player. The screen shows the maths and the shapes.
+- **M4 Pronunciation.** In `tts`, every maths term and every word that can be read in two ways carries full tashkeel. The noun "solution" is written حَلّ (read "hal"). Never write the bare حل, and avoid the command حُلَّ: say "جِدْ قيمةَ" instead.
+- **M5 Introduce every example.** Before its equation, each example tells its story and shows it in pictures: who, what we know, what we look for. Never refer to something the student has not met yet in this video ("the honey example"). One example is explained in full. A short second one may follow for the other case, with its own introduction.
+- **M6 Shapes explain.** At least 3 scenes use 2D shapes (pictures, balance scale, bars, moving terms, number line). Never more than 2 text-only or equation-only scenes in a row.
+- **M7 The sign changes across the equals sign.** In any lesson that solves equations by adding or subtracting, say and show that a term that crosses `=` changes its sign: + becomes −, and − becomes +. First show why with the balance (the same operation on both sides), then the shortcut, next to the book's own method. This applies only to added or subtracted terms. A multiplier or divisor moves as its inverse operation and does not change sign. Awss asked for this rule, so it is allowed under C1 even where the book does not word it this way.
+- **M8 Every step says what and why.** One small step per sentence, and the screen changes with it. Nothing stays still for more than about 8 s except during a thinking pause. Text is large, and no scene starts empty.
 
 ## F. Sound
 - **F1** Narration −16 LUFS integrated, peaks ≤ −1 dBTP. Music bed ≥ 18 dB under narration, or none.
@@ -63,6 +74,8 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2026-12-20 · maths voice samples · Not that slow: slower than the first sample, a bit faster than the newest one · M1 speed 0.85 → 0.92, word range 250–310
+- 2026-12-20 · maths 1-4 v1 · Speech far too fast and confusing; voice not calm and quiet; remove subtitles from maths; "solve" read "hul" instead of "hal"; a honey example mentioned before it was introduced; use 2D shapes; say that a value changes its sign when it crosses the equals sign; make the learner really understand · M1–M8 added; A2, B2, B4, D4, E5 point to them; Arabic voice changed (F3)
 - 2026-12-19 · — · Make the blue lighter, like the sky, and easier on the eye · E4 palette now sky blue (primary #0284C7, dark #0369A1, tint #E0F2FE, background #F5FAFF)
 - 2026-12-19 · — · Arabic narration in a woman's voice; build videos from subject templates to save AI usage · F3 added; scenes come from subject kits (BUILD_PLAN 6b)
 - 2026-12-18 · — · Review every item before done; attachments are styled HTML pages complete enough to study from alone · v2 (G rewritten, R added, H3 changed)

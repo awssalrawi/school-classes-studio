@@ -1,11 +1,14 @@
 {
   "language": "ar",
   "provider": "elevenlabs",
-  "voiceId": "EUojVLG1QfxaqqH4ce6s",
-  "name": "Razan – Academic & Cultural Narration",
+  "voiceId": "qi4PkV9c01kb869Vh7Su",
+  "name": "Asmaa – Calm, Encouraging and Clear",
   "gender": "female",
   "accent": "Modern Standard Arabic",
   "model": "eleven_v4",
-  "alternate": { "voiceId": "w4LX7bK479eHGM1k15Em", "name": "Habibah" },
-  "chosen": "2026-12-19, pending Awss's listen (asked for a woman's voice)"
+  "settings": { "stability": 0.8 },
+  "tempo": 0.92,
+  "pauseSec": 0.7,
+  "alternate": { "voiceId": "EUojVLG1QfxaqqH4ce6s", "name": "Razan" },
+  "chosen": "2026-12-20, after Awss heard 1.0 (too fast) and 0.85 (too slow)"
 }

@@ -37,6 +37,16 @@
             "minimum": 0
           }
         },
+        "pauseSec": {
+          "description": "Silence after the line, for thinking or looking. Defaults to the voice file's `pauseSec`.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "maximum": 1.5,
+          "minimum": 0
+        },
         "targetSec": {
           "type": "number",
           "format": "double"

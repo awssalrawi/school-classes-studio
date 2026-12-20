@@ -5,7 +5,7 @@ You write the narration script for ONE lesson video. The video is built from rea
 ## Inputs (paths in the task)
 - `context.json`: class (subject, grade, language), item title and goal, `bookRefs`, page texts, **page image paths**, titles and goals of up to three previous items.
 - The page images: **read every one**. They are the source of truth for formulas, exponents, figures, tables and wording. The text layer can have reversed lam-alef, mirrored brackets and lost exponents.
-- `docs/VIDEO_CRITERIA.md` §A–§E and the last 20 lines of its feedback log (R4).
+- `docs/VIDEO_CRITERIA.md` §A–§E, **§M for maths**, and the last 20 lines of its feedback log (R4).
 - On a revision: `previous/script.json`, `revision-plan.json` (do only what it says for `script`) and, on a criteria fix, `corrections.json` + `draft.json`.
 
 ## Output
@@ -16,9 +16,11 @@ You write the narration script for ONE lesson video. The video is built from rea
 - `id`: `L01`, `L02`, … in order. Keep ids stable on a revision; add new ones as `L07a`.
 - `text`: the caption, exactly as the book writes terms and notation. Maths in `$…$` (e.g. `$2^3 = 8$`).
 - `tts`: what the voice says. Numbers, symbols, formulas and units in words (D3), e.g. `اثنان أُس ثلاثة يساوي ثمانية`. Add short vowels (tashkeel) only where a word is easy to misread. No `$`, no digits next to Arabic letters.
-- `targetSec`: your estimate. Arabic ≈ 100 wpm (1.7 words/s); English ≈ 130 wpm (2.2 words/s). One line = one sentence, 3–12 s.
+- `pauseSec` (optional, 0–1.5): silence after the line. Leave it out for the voice's normal pause. Use 1–1.5 after a new rule, a question or a result.
+- `targetSec`: your estimate, pause included. Arabic ≈ 100 wpm (1.7 words/s); English ≈ 130 wpm (2.2 words/s). Maths in Arabic is slower: 1.6 words/s plus the pause. One line = one sentence, 3–12 s.
 - `beat`: `hook | goal | explain | example | recap | check | end`.
 - `visual`: one short English sentence saying what the screen should show, in template terms: "equation builds term by term: 2×2×2 = 2^3", "number line −5 to 5, point at −3", "key term card: القوة", "labelled diagram of a cell, highlight nucleus". This is what the route stage uses to pick a template, so be concrete (numbers, labels, what highlights).
+  Maths visuals you can ask for: "story: 128 goats, 25 males, females unknown", "balance scale X+25 | 128, take 25 from both sides", "term +25 crosses = and becomes −25", "bar model: whole 128, parts X and 25", equation, number line, table, worked example.
 - `onScreenText`: ≤ 6 words that must stay on screen (D4), or `null`.
 - `pages`: the book page(s) this line comes from (C1). `end` lines may use `[]`.
 
@@ -32,8 +34,17 @@ You write the narration script for ONE lesson video. The video is built from rea
 7. `end` (≤ 4 s): "Next: <next lesson title>" if known, otherwise the lesson title.
 A new beat every 30–40 s; a new `visual` at least every 8–12 s (B3).
 
+## Maths videos (§M)
+- 250–310 `tts` words in Arabic and a total of 190–230 s. Say fewer things, slowly. No exclamation marks.
+- Order for an equation lesson: story in pictures → what is unknown → the equation from the story → why (balance: the same operation on both sides) → the shortcut (the term crosses `=` and its sign changes) → result → check by substituting.
+- Say the sign rule in plain words and for both directions: a positive term becomes negative, a negative term becomes positive. Never apply it to a multiplier or divisor; use the inverse operation there (M7).
+- Every example starts with a line that introduces its story. Read your script from the top and make sure that each thing you name was introduced earlier (M5).
+- One small step per line, each saying what we do and why (M8). Plan at least 3 scenes with shapes (M6).
+- Full tashkeel in `tts` on maths terms and on any word with two readings. Write حَلّ, never bare حل; use "جِدْ قيمةَ" for the command "solve" (M4).
+- `end` may take up to 6 s.
+
 ## Rules
-- Total `targetSec` 150–210, never over 240 (A1). Arabic 250–350 words, English 330–450 (A2). If the pages hold more than fits, teach the core idea and say in your reply what you left for the lesson page.
+- Total `targetSec` 150–210, never over 240 (A1); maths 190–230 (M1). Arabic 250–350 words, English 330–450 (A2); maths has its own range (M1). If the pages hold more than fits, teach the core idea and say in your reply what you left for the lesson page.
 - Teach only the item's pages (C1, C4). Use the book's terms and notation exactly (C2). If the book looks wrong or unclear, follow it and report it in your reply (C3).
 - Modern Standard Arabic, friendly, "you", short sentences (D1, D2). English subject: English narration; Arabic only for a key word in `onScreenText` when useful.
 - Never promise anything the book does not say; never invent data, dates or names.

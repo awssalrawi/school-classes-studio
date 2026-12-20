@@ -213,7 +213,7 @@ pub fn render_page(project: &Path, page: &Page, meta: &Value) -> io::Result<Stri
             &template,
             context! {
                 page=>page,meta=>meta,labels=>labels,assets=>assets,
-                videos=>media("video.mp4"),posters=>media("thumb.jpg"),captions=>media("captions.vtt"),frames=>empty
+                videos=>media("video.mp4"),posters=>media("thumb.jpg"),captions=>if meta["captions"] == false { empty.clone() } else { media("captions.vtt") },frames=>empty
             },
         )
         .map_err(io::Error::other)?;

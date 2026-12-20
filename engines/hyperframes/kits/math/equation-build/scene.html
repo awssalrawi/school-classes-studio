@@ -33,7 +33,7 @@ html,body{margin:0;background:var(--bg)}
 .eq{display:flex;flex-direction:column;gap:28px;align-items:center}
 .step{display:flex;flex-direction:column;align-items:center;gap:6px}
 .step .m{font-size:120px}
-.step .note{font-size:40px;color:var(--muted)}
+.step .note{font-size:48px;color:var(--muted)}
 .step.dim .m{opacity:.35}
 </style>
 </head>
@@ -74,18 +74,33 @@ function rich(el, text) {
 }
 function tex(el, src, display) { katex.render(String(src), el, { throwOnError: false, displayMode: !!display, output: "html" }); el.classList.add("math"); return el; }
 function make(tag, cls, parent) { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
-/* Calm entrance (E6): fade and rise, 0.5 s. */
-function enter(target, t, dy) { tl.fromTo(target, { opacity: 0, y: dy === undefined ? 24 : dy }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, t); }
+/* Calm entrance (E6): fade and rise, 0.5 s. Anything due in the first 0.4 s is already there on frame 0 (M8: no empty frames). */
+function enter(target, t, dy) {
+  if (t < 0.4) { tl.set(target, { opacity: 1, y: 0 }, 0); return; }
+  tl.fromTo(target, { opacity: 0, y: dy === undefined ? 24 : dy }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, t);
+}
+/* Reveal times for a list with optional `at` line ids. Items that share a line are spread over it, and with
+   `first` the first item is on screen from frame 0, so a scene never opens empty. */
+function when(items, first) {
+  const times = items.map((s, i) => {
+    if (!s.at) return nth(i);
+    const same = items.filter(x => x.at === s.at), k = same.indexOf(s);
+    return at(s.at, same.length > 1 ? 0.05 + 0.85 * k / same.length : 0.05);
+  });
+  if (first) times[0] = 0;
+  return times;
+}
+function colour(name) { return getComputedStyle(document.getElementById("root")).getPropertyValue("--" + name).trim(); }
 function mark(target, t) { tl.fromTo(target, { color: "inherit", scale: 1 }, { color: "var(--accent, var(--primary))", scale: 1.06, duration: 0.4, ease: "power2.out" }, t); }
 /* BASE-JS:END */
 if (SL.label) rich(document.getElementById("label"), SL.label); else document.getElementById("label").remove();
 const eq = document.getElementById("eq");
-const n = SL.steps.length;
+const n = SL.steps.length, times = when(SL.steps, true);
 SL.steps.forEach((s, i) => {
   const box = make("div", "step", eq);
   tex(make("div", "m", box), s.latex);
   if (s.note) rich(make("div", "note", box), s.note);
-  const t = s.at ? at(s.at, 0.15) : nth(i) + 0.15;
+  const t = times[i];
   enter(box, t);
   if (i > 0 && n > 3) tl.to(eq.children[i - 1], { opacity: 0.45, duration: 0.4 }, t);
 });

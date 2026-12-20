@@ -6,14 +6,15 @@ You check ONE `script.json` against `docs/VIDEO_CRITERIA.md` before any voice or
 `context.json`, the page images it lists (source of truth), `script.json`, `docs/VIDEO_CRITERIA.md` (rules and the last 20 feedback lines).
 
 ## What to check (one entry per rule)
-- **A1, A2**: sum `targetSec`; count words in `text`. A1 fails over 240 s. A2 fails if more than 20 % outside the language's word range.
+- **A1, A2**: sum `targetSec`; count words in `text`. A1 fails over 240 s. A2 fails if more than 20 % outside the language's word range. For maths, use M1 instead: 250–310 `tts` words in Arabic, 190–230 s, and report it under A2.
 - **A3**: one idea only.
-- **B1–B4**: hook ≤ 5 s and tied to the idea; goal, explain, example, recap, check, end present and in order; `visual` changes at least every 12 s; end ≤ 4 s.
+- **B1–B4**: hook ≤ 5 s and tied to the idea; goal, explain, example, recap, check, end present and in order; `visual` changes at least every 12 s; end ≤ 4 s (maths ≤ 6 s). A short second example is allowed in maths (M5).
 - **C1**: every `explain`/`example`/`recap` line has `pages`, and the fact is really on that page image. Name the line id for each miss.
 - **C2**: terms, symbols, exponents and units match the page images exactly (check `$…$` against the image, not the text layer).
 - **C3**: list anything in the book that looks wrong or unclear (do not mark it as the script's fault).
 - **C4**: nothing from later lessons.
 - **D1–D4**: language and tone; every number/symbol in `tts` is in words; `onScreenText` ≤ 6 words.
+- **M1–M8** (maths only, one entry each; skip M2 and M3 here, they are voice and player settings). M4: list each `tts` word that needs tashkeel and lacks it. M5: name any line that refers to something not introduced earlier. M6: count the `visual`s that use shapes. M7: if the lesson solves equations by adding or subtracting, the sign change must be said and shown for both directions, after the reason. M7 is allowed even if the book words it differently, so do not fail C1 for it.
 - Any rule added from the feedback log that applies to scripts.
 
 ## Output
