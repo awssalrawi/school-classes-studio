@@ -2,6 +2,9 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-20 [claude] Arabic voice: The Arabic Coach
+- Awss compared 8 voices on the same maths line (3 Iraqi women, MSA, Gulf, an Iraqi man and Razan) and picked The Arabic Coach (gMB389pj77Qe5nErWNjd, female, MSA). `common/sound/voices/ar.json` now uses it; tempo 0.92, pause 0.7 s and stability 0.8 stay. Asmaa is the alternate.
+
 ## 2026-12-20 [claude] Better maths videos from Awss's first review
 - Criteria v3: new section M for maths (slow pace, calm voice, no subtitles, pronunciation, introduced examples, 2D shapes, the sign change across `=`, every step explained). Script, criteria-check and route prompts follow it.
 - Four new maths templates: `story`, `bar-model`, `balance-scale` and `move-term`. Existing templates no longer start empty, and the small text is larger.
