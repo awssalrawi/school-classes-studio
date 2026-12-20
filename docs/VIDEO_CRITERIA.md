@@ -74,6 +74,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2026-12-20 · voice · Awss picked The Arabic Coach from 8 samples for Arabic narration, at the same speed and pauses · voice file changed (F3), no rule change
 - 2026-12-20 · maths voice samples · Not that slow: slower than the first sample, a bit faster than the newest one · M1 speed 0.85 → 0.92, word range 250–310
 - 2026-12-20 · maths 1-4 v1 · Speech far too fast and confusing; voice not calm and quiet; remove subtitles from maths; "solve" read "hul" instead of "hal"; a honey example mentioned before it was introduced; use 2D shapes; say that a value changes its sign when it crosses the equals sign; make the learner really understand · M1–M8 added; A2, B2, B4, D4, E5 point to them; Arabic voice changed (F3)
 - 2026-12-19 · — · Make the blue lighter, like the sky, and easier on the eye · E4 palette now sky blue (primary #0284C7, dark #0369A1, tint #E0F2FE, background #F5FAFF)
