@@ -78,7 +78,7 @@ function plain(s) {
   return String(s).replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/[ىئ]/g, "ي")
     .replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/[^\p{L}\p{N}]/gu, "");
 }
-/* The first spoken word in line `l` that matches `key`, so a picture appears as its word is said (M10). */
+/* The first spoken word in line `l` that matches `key`, so a picture appears as its word is said (M11). */
 function said(l, key) {
   const full = plain(key), cut = full.replace(/^(و|ف)?(ال|ب|ل|ك)?/, ""), k = cut.length >= 3 ? cut : full;
   if (k.length < 2 || !l.words) return null;

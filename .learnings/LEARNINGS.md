@@ -25,7 +25,7 @@ Entry format:
 - Category / Area / Status: correction / video / promoted
 - What happened: Two groups revealed in one line were spread over it, so the females card appeared while the voice said "25 males".
 - What to do next time: Time each reveal from the aligned words, not by fractions of a line.
-- Promoted to: VIDEO_CRITERIA M10, route prompt, `_base/base.js`
+- Promoted to: VIDEO_CRITERIA M11, route prompt, `_base/base.js`
 
 ## 2026-12-21 Tashkeel does not fix every word
 - Category / Area / Status: knowledge_gap / video / promoted

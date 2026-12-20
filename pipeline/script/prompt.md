@@ -40,7 +40,7 @@ A new beat every 30–40 s; a new `visual` at least every 8–12 s (B3).
 - Say the sign rule in plain words and for both directions: a positive term becomes negative, a negative term becomes positive. Never apply it to a multiplier or divisor; use the inverse operation there (M7).
 - Every example starts with a line that introduces its story. Read your script from the top and make sure that each thing you name was introduced earlier (M5).
 - One small step per line, each saying what we do and why (M8). Plan at least 3 scenes with shapes (M6).
-- Write the screen words into the speech: anything that will be on screen (labels, captions, group names, units) must be said with the same word in that line (M9). Say "القطيع" if the card says القطيع.
+- Write the screen words into the speech: anything that will be on screen (labels, captions, group names, units) must be said with the same word in that line (M10). Say "القطيع" if the card says القطيع.
 - Full tashkeel in `tts` on maths terms and on any word with two readings. Write حَلّ, never bare حل; use "جِدْ قيمةَ" for the command "solve" (M4).
 - `end` may take up to 6 s.
 

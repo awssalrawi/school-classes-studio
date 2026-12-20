@@ -210,7 +210,7 @@ fn check_route(
     Ok(available)
 }
 
-/// A word without its usual Arabic prefixes and endings, so "الإناث" matches "إناثٌ" (M9).
+/// A word without its usual Arabic prefixes and endings, so "الإناث" matches "إناثٌ" (M10).
 fn stem(word: &str) -> String {
     let mut w = media::plain(word);
     let len = |w: &str| w.chars().count();
@@ -258,7 +258,7 @@ fn slot_text<'a>(v: &'a Value, key: &str, out: &mut Vec<&'a str>) {
         _ => {}
     }
 }
-/// M9: every Arabic word on screen is a word the voice says in that scene.
+/// M10: every Arabic word on screen is a word the voice says in that scene.
 pub(super) fn screen_mismatch(script: &VideoScript, route: &VideoRoute) -> Vec<String> {
     let mut misses = vec![];
     for (i, scene) in route.scenes.iter().enumerate() {
