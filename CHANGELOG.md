@@ -7,6 +7,8 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 - Four new maths templates: `story`, `bar-model`, `balance-scale` and `move-term`. Existing templates no longer start empty, and the small text is larger.
 - Arabic voice is now Asmaa (calm, female, MSA) at 0.92 speed (0.85 was too slow for Awss) with a pause after each line. Razan stays as the alternate.
 - Runner changes (Codex area, for review): voice `settings`, `tempo` and `pauseSec`; `pauseSec` on script lines; `kit.json` subtitles switch; plain text in captions instead of `$…$`; poster taken about 3 s in instead of the first frame.
+- After the first remake: fixed a clipped story title, small text and reversed units in the templates, and lowered the loudness peak target so the encoded sound stays under -1 dBTP.
+- Lesson 1-4 was remade end to end with these changes. Video and page checks passed (237.8 s).
 
 ## 2026-12-19 [claude] Sky blue palette
 - Awss asked for a lighter, sky-like blue that is easier on the eye (pushed straight to main at Awss's request). Primary #0284C7, dark #0369A1, tint #E0F2FE, background #F5FAFF in `common/brand/brand.json`, `engines/pages/` (CSS, template default, samples), the maths kit table highlight, the renderer default accent and the dashboard theme (`apps/web/src/style.css`, subject palette).
