@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head><meta charset="utf-8">
+<!-- Kit template: math/story. Data contract: engines/hyperframes/README.md -->
+<style>{{ assets.fonts_css|safe }}</style>
+<style>{{ assets.katex_css|safe }}</style>
+<script>{{ assets.gsap_js|safe }}</script>
+<script>{{ assets.katex_js|safe }}</script>
+<style>
+/* BASE-CSS:START */
+/* Shared look for every kit scene. Edit here, then run: python3 engines/hyperframes/kits/sync_base.py */
+:root{--primary:{{ brand.colors.primary }};--primary-dark:{{ brand.colors.primaryDark }};--tint:{{ brand.colors.primaryTint }};--ink:{{ brand.colors.ink }};--muted:{{ brand.colors.muted }};--line:{{ brand.colors.line }};--bg:{{ brand.colors.background }};--ok:{{ brand.colors.success }};--warn:{{ brand.colors.warning }};--radius:{{ brand.radius }}px}
+html,body{margin:0;background:var(--bg)}
+#root{position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic','Inter',sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0}
+.bar{position:absolute;top:0;inset-inline:0;height:14px;background:var(--accent,var(--primary))}
+.safe{position:absolute;top:96px;bottom:150px;inset-inline:96px;display:flex;flex-direction:column;justify-content:center;gap:40px}
+.label{font-size:40px;font-weight:600;color:var(--accent,var(--primary));letter-spacing:0}
+.title{font-size:84px;font-weight:700;line-height:1.25}
+.big{font-size:104px;font-weight:700;line-height:1.2}
+.text{font-size:56px;font-weight:500;line-height:1.5}
+.small{font-size:40px;color:var(--muted);line-height:1.4}
+.card{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:40px 56px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.chip{display:inline-block;background:var(--tint);color:var(--primary-dark);border-radius:999px;padding:10px 32px;font-size:40px;font-weight:600}
+.hl{color:var(--accent,var(--primary))}
+.ok{color:var(--ok)}
+.katex{direction:ltr;unicode-bidi:isolate;font-size:1.05em}
+.math{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.center{text-align:center;align-items:center}
+.row{display:flex;gap:32px;align-items:center}
+/* BASE-CSS:END */
+#root{--accent:{{ brand.subjectAccents.math }}}
+.safe{gap:44px}
+#label{font-size:64px;font-weight:700;color:var(--ink);line-height:1.35;max-width:1660px}
+.groups{display:flex;gap:40px;align-items:stretch;justify-content:center}
+.g{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:20px;background:#fff;border:3px solid var(--line);border-radius:28px;padding:32px 40px;min-width:380px}
+.g.unknown{border:4px dashed var(--warn);background:#FFFBEB}
+.icons{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;direction:ltr}
+.icons svg{display:block}
+.cap{font-size:50px;font-weight:600}
+.val{font-size:92px;font-weight:700;color:var(--primary-dark);line-height:1}
+.unknown .val{color:var(--warn)}
+#ask{font-size:60px;font-weight:700;color:var(--primary-dark)}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="scene" data-start="0" data-duration="{{ duration }}" data-width="1920" data-height="1080">
+<div id="stage" class="clip" data-start="0" data-duration="{{ duration }}" data-track-index="1">
+<div class="bar"></div>
+<div class="safe center">
+  <div id="label"></div>
+  <div id="groups" class="groups"></div>
+  <div id="ask"></div>
+</div>
+</div>
+</div>
+<script>
+/* BASE-JS:START */
+/* Shared helpers for every kit scene. Edit here, then run: python3 engines/hyperframes/kits/sync_base.py */
+const S = window.SCENE, D = S.duration, SL = S.slots;
+const tl = gsap.timeline({ paused: true });
+/* Local time (s) of a line id; f = 0 start, 1 end. Unknown ids fall back to `dflt`. Always leaves 0.3 s before the end. */
+function at(id, f, dflt) {
+  const l = S.timing.find(x => x.id === id);
+  const t = l ? (l.start - S.start) + (f || 0) * (l.end - l.start) : (dflt === undefined ? 0 : dflt);
+  return Math.min(Math.max(0, t), Math.max(0, D - 0.3));
+}
+/* Start time of the n-th line in this scene (0-based), for slots without explicit ids. */
+function nth(n) { const l = S.timing[Math.min(n, S.timing.length - 1)]; return l ? at(l.id) : 0; }
+/* Fill an element with plain text where $...$ parts become KaTeX. Never uses innerHTML for content. */
+function rich(el, text) {
+  el.textContent = "";
+  String(text == null ? "" : text).split(/(\$[^$]+\$)/).forEach(part => {
+    if (part.length > 2 && part[0] === "$" && part[part.length - 1] === "$") {
+      const span = document.createElement("span"); span.className = "math";
+      katex.render(part.slice(1, -1), span, { throwOnError: false, output: "html" });
+      el.appendChild(span);
+    } else if (part) el.appendChild(document.createTextNode(part));
+  });
+  return el;
+}
+function tex(el, src, display) { katex.render(String(src), el, { throwOnError: false, displayMode: !!display, output: "html" }); el.classList.add("math"); return el; }
+function make(tag, cls, parent) { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+/* Calm entrance (E6): fade and rise, 0.5 s. Anything due in the first 0.4 s is already there on frame 0 (M8: no empty frames). */
+function enter(target, t, dy) {
+  if (t < 0.4) { tl.set(target, { opacity: 1, y: 0 }, 0); return; }
+  tl.fromTo(target, { opacity: 0, y: dy === undefined ? 24 : dy }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, t);
+}
+/* Reveal times for a list with optional `at` line ids. Items that share a line are spread over it, and with
+   `first` the first item is on screen from frame 0, so a scene never opens empty. */
+function when(items, first) {
+  const times = items.map((s, i) => {
+    if (!s.at) return nth(i);
+    const same = items.filter(x => x.at === s.at), k = same.indexOf(s);
+    return at(s.at, same.length > 1 ? 0.05 + 0.85 * k / same.length : 0.05);
+  });
+  if (first) times[0] = 0;
+  return times;
+}
+function colour(name) { return getComputedStyle(document.getElementById("root")).getPropertyValue("--" + name).trim(); }
+function mark(target, t) { tl.fromTo(target, { color: "inherit", scale: 1 }, { color: "var(--accent, var(--primary))", scale: 1.06, duration: 0.4, ease: "power2.out" }, t); }
+/* BASE-JS:END */
+/* Flat icons, drawn here so a scene needs no files. viewBox 0 0 100 100. */
+const ICONS = {
+  goat: [["ellipse",{cx:48,cy:54,rx:27,ry:17,fill:"#B98B5E"}],["path",{d:"M30 66v22M40 69v19M56 69v19M66 64v24",stroke:"#8A6240","stroke-width":6,"stroke-linecap":"round"}],["path",{d:"M22 48q-9-4-9-12",stroke:"#8A6240","stroke-width":5,fill:"none","stroke-linecap":"round"}],["path",{d:"M64 46L72 26L90 34Q94 40 86 43L78 45L72 60Z",fill:"#B98B5E"}],["path",{d:"M74 27Q70 12 60 12M79 28Q79 14 70 8",stroke:"#5B4636","stroke-width":4,fill:"none","stroke-linecap":"round"}],["path",{d:"M84 43l-2 11-5-9z",fill:"#EADBC8"}],["circle",{cx:79,cy:34,r:2.4,fill:"#1F2937"}]],
+  jar: [["rect",{x:22,y:30,width:56,height:60,rx:12,fill:"#F59E0B"}],["rect",{x:22,y:30,width:56,height:14,rx:6,fill:"#FCD34D"}],["rect",{x:26,y:14,width:48,height:15,rx:5,fill:"#92400E"}],["rect",{x:32,y:52,width:36,height:24,rx:5,fill:"#FFFBEB"}],["path",{d:"M50 56l7 4v8l-7 4-7-4v-8z",fill:"#F59E0B"}]],
+  box: [["path",{d:"M14 34L50 18L86 34V76L50 92L14 76Z",fill:"#D6A36B"}],["path",{d:"M14 34L50 50L86 34L50 18Z",fill:"#EBC491"}],["path",{d:"M50 50V92",stroke:"#A97842","stroke-width":3}]],
+  coin: [["circle",{cx:50,cy:50,r:36,fill:"#F59E0B"}],["circle",{cx:50,cy:50,r:27,fill:"#FCD34D"}]],
+  book: [["path",{d:"M14 24Q34 16 50 28V84Q34 72 14 80Z",fill:"#38BDF8"}],["path",{d:"M86 24Q66 16 50 28V84Q66 72 86 80Z",fill:"#0284C7"}]],
+  apple: [["path",{d:"M50 34Q30 20 18 40Q12 66 36 88Q44 92 50 88Q56 92 64 88Q88 66 82 40Q70 20 50 34Z",fill:"#EF4444"}],["path",{d:"M50 34Q50 20 58 12",stroke:"#78350F","stroke-width":5,fill:"none","stroke-linecap":"round"}],["path",{d:"M56 22Q70 10 80 18Q70 30 56 22Z",fill:"#22C55E"}]],
+  person: [["circle",{cx:50,cy:30,r:17,fill:"#F2C9A1"}],["path",{d:"M18 90Q18 54 50 54Q82 54 82 90Z",fill:"#0284C7"}]]
+};
+function icon(name, size, parent) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("width", size); svg.setAttribute("height", size);
+  ICONS[name].forEach(([tag, attrs]) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); });
+  parent.appendChild(svg); return svg;
+}
+if (SL.text) rich(document.getElementById("label"), SL.text); else document.getElementById("label").remove();
+const groups = document.getElementById("groups"), times = when(SL.groups, true);
+const wide = SL.groups.length === 1 ? 1100 : SL.groups.length === 2 ? 560 : 420;
+SL.groups.forEach((g, i) => {
+  const el = make("div", "g" + (g.unknown ? " unknown" : ""), groups);
+  const box = make("div", "icons", el); box.style.maxWidth = wide + "px";
+  const n = g.show || 1, size = n === 1 ? 240 : n <= 3 ? 160 : n <= 6 ? 130 : 104;
+  for (let k = 0; k < n; k++) icon(g.icon, size, box);
+  rich(make("div", "cap", el), g.caption);
+  if (g.value) rich(make("div", "val", el), g.value);
+  enter(el, times[i]);
+  if (times[i] >= 0.4) tl.fromTo(box.children, { scale: 0.6 }, { scale: 1, duration: 0.4, stagger: 0.04, ease: "back.out(1.6)" }, times[i]);
+  if (g.unknown) tl.to(el, { scale: 1.05, duration: 0.5, yoyo: true, repeat: 1, ease: "power1.inOut" }, SL.askAt ? at(SL.askAt, 0.2) : Math.min(D - 1.2, times[i] + 1));
+});
+if (SL.ask) { rich(document.getElementById("ask"), SL.ask); enter("#ask", SL.askAt ? at(SL.askAt, 0.1) : 0); } else document.getElementById("ask").remove();
+window.__timelines["scene"] = tl;
+</script>
+</body>
+</html>

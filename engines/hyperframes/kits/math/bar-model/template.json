@@ -1,0 +1,7 @@
+{
+  "title": "Bar model",
+  "use": "A whole split into parts, one of them unknown. Shows which numbers add up and why we subtract, before or beside the equation.",
+  "minSec": 5,
+  "maxSec": 25,
+  "engine": "html"
+}

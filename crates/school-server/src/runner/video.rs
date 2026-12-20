@@ -225,6 +225,10 @@ impl Work<'_> {
     pub(super) fn route(&self) -> Result<VideoRoute> {
         Ok(serde_json::from_value(self.read_json("route.json")?)?)
     }
+    pub(super) fn subtitles(&self) -> Result<bool> {
+        let context = self.read_json("context.json")?;
+        media::subtitles(self.project(), &subject(self.project(), &context)?)
+    }
     fn available(&self) -> Result<bool> {
         let context = self.read_json("context.json")?;
         check_route(
@@ -465,6 +469,9 @@ impl Work<'_> {
             }
             "qa" => {
                 h1 = media::qa(root, &self.route()?, log).await?;
+                if !self.subtitles()? {
+                    task += "This subject has no subtitles by design. Do not ask for captions. ";
+                }
                 task += &format!(
                     "Check {rel}/contact.jpg (one frame per ten seconds) against H2, D4 and E. Include rule H2. "
                 );
@@ -527,7 +534,8 @@ impl Work<'_> {
                 ""
             }
             "assemble" => {
-                media::assemble(project, root, self.route()?.scenes.len(), log).await?;
+                let subtitles = media::subtitles(project, &subject(project, &context)?)?;
+                media::assemble(project, root, self.route()?.scenes.len(), subtitles, log).await?;
                 ""
             }
             _ => anyhow::bail!("Unknown video stage"),

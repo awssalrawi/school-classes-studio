@@ -68,7 +68,23 @@ pub(super) fn voice_config(project: &Path, ctx: &Value) -> PathBuf {
             "en.json"
         })
 }
-fn words(a: &Value, offset: f64) -> Result<Vec<Value>> {
+/// A pause under two seconds keeps the H1 silence gate meaningful.
+const MAX_PAUSE: f64 = 1.5;
+
+/// Optional `settings`, `tempo` and `pauseSec` in a voice file set the delivery.
+fn delivery(config: &Value) -> Result<(f64, f64)> {
+    let number = |key: &str, default: f64| match &config[key] {
+        Value::Null => Ok(default),
+        v => v.as_f64().with_context(|| format!("Invalid {key}")),
+    };
+    let (tempo, pause) = (number("tempo", 1.)?, number("pauseSec", 0.)?);
+    ensure!((0.7..=1.2).contains(&tempo), "tempo outside 0.7 to 1.2");
+    ensure!((0. ..=MAX_PAUSE).contains(&pause), "Invalid pauseSec");
+    Ok((tempo, pause))
+}
+
+/// `stretch` is the output length of one second of the original speech.
+fn words(a: &Value, offset: f64, stretch: f64) -> Result<Vec<Value>> {
     let chars = a["characters"]
         .as_array()
         .context("Missing character alignment")?;
@@ -81,10 +97,12 @@ fn words(a: &Value, offset: f64) -> Result<Vec<Value>> {
         let from = a["character_start_times_seconds"][i]
             .as_f64()
             .context("Missing start")?
+            * stretch
             + offset;
         let to = a["character_end_times_seconds"][i]
             .as_f64()
             .context("Missing end")?
+            * stretch
             + offset;
         ensure!(to >= from && from >= offset, "Invalid alignment");
         if !ch.trim().is_empty() {
@@ -117,6 +135,7 @@ pub(super) async fn voice(
             && id.bytes().all(|b| b.is_ascii_alphanumeric()),
         "Invalid voice config"
     );
+    let (tempo, pause) = delivery(&config)?;
     let key =
         std::env::var("ELEVENLABS_API_KEY").context("Set ELEVENLABS_API_KEY in .env.local")?;
     let client = reqwest::Client::builder()
@@ -127,12 +146,16 @@ pub(super) async fn voice(
     let mut list = String::new();
     let mut offset = 0.;
     for (i, line) in script.lines.iter().enumerate() {
+        let mut request = json!({"model_id":"eleven_v4","text":line.tts});
+        if config["settings"].is_object() {
+            request["voice_settings"] = config["settings"].clone();
+        }
         let data: Value = client
             .post(format!(
                 "https://api.elevenlabs.io/v1/text-to-speech/{id}/with-timestamps"
             ))
             .header("xi-api-key", &key)
-            .json(&json!({"model_id":"eleven_v4","text":line.tts}))
+            .json(&request)
             .send()
             .await?
             .error_for_status()?
@@ -148,9 +171,18 @@ pub(super) async fn voice(
             )?,
         )?;
         let wav = format!("line-{i}.wav");
-        ff(root, &["-i", &mp3, "-ar", "48000", "-ac", "1", &wav], log).await?;
+        // The model ignores a speed setting, so slow the speech here at the same pitch.
+        // The pause belongs to its line, so the next scene opens on its first word.
+        let gap = line.pause_sec.unwrap_or(pause).clamp(0., MAX_PAUSE);
+        let filter = format!("atempo={tempo},apad=pad_dur={gap}");
+        ff(
+            root,
+            &["-i", &mp3, "-af", &filter, "-ar", "48000", "-ac", "1", &wav],
+            log,
+        )
+        .await?;
         let end = offset + duration(&probe(root, &wav, log).await?)?;
-        let aligned = words(&data["alignment"], offset)?;
+        let aligned = words(&data["alignment"], offset, 1. / tempo)?;
         lines.push(json!({"id":line.id,"text":line.text,"start":offset,"end":end,"words":aligned}));
         list += &format!("file '{wav}'\n");
         offset = end;
@@ -173,7 +205,7 @@ pub(super) async fn voice(
     fs::write(
         root.join("voice/timing.json"),
         serde_json::to_vec_pretty(
-            &json!({"lines":lines,"duration":offset,"voiceId":id,"model":"eleven_v4"}),
+            &json!({"lines":lines,"duration":offset,"voiceId":id,"model":"eleven_v4","tempo":tempo}),
         )?,
     )?;
     Ok(())
@@ -415,6 +447,19 @@ fn stamp(t: f64) -> String {
         ms % 1000
     )
 }
+/// A subject kit can turn subtitles off in `kit.json`.
+pub(super) fn subtitles(project: &Path, group: &str) -> Result<bool> {
+    let file = project
+        .join("engines/hyperframes/kits")
+        .join(group)
+        .join("kit.json");
+    if !file.is_file() {
+        return Ok(true);
+    }
+    let kit: Value = serde_json::from_slice(&fs::read(file)?)?;
+    Ok(kit["subtitles"] != false)
+}
+/// Captions are plain text, so drop the `$` that marks maths in the script.
 fn captions(timing: &Value) -> Result<String> {
     let mut out = String::from("WEBVTT\n\n");
     for l in timing["lines"].as_array().context("Missing lines")? {
@@ -429,6 +474,7 @@ fn captions(timing: &Value) -> Result<String> {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
+            .replace('$', "")
             .replace('&', "&amp;")
             .replace('<', "&lt;")
             .replace('>', "&gt;");
@@ -441,6 +487,7 @@ pub(super) async fn assemble(
     project: &Path,
     root: &Path,
     count: usize,
+    subtitles: bool,
     log: &mut Transcript,
 ) -> Result<()> {
     let list: String = (1..=count)
@@ -448,7 +495,12 @@ pub(super) async fn assemble(
         .collect();
     fs::write(root.join("video.txt"), list)?;
     let timing: Value = serde_json::from_slice(&fs::read(root.join("voice/timing.json"))?)?;
-    fs::write(root.join("captions.vtt"), captions(&timing)?)?;
+    let cues = if subtitles {
+        captions(&timing)?
+    } else {
+        "WEBVTT\n\nNOTE No subtitles for this subject\n".into()
+    };
+    fs::write(root.join("captions.vtt"), cues)?;
     let mut args = vec![
         "-f",
         "concat",
@@ -487,9 +539,13 @@ pub(super) async fn assemble(
         "video.mp4",
     ]);
     ff(root, &args, log).await?;
+    // The first frame is still animating in. Use a settled one from the hook.
+    let poster = (duration(&probe(root, "video.mp4", log).await?)? / 4.).min(3.);
     ff(
         root,
         &[
+            "-ss",
+            &format!("{poster:.3}"),
             "-i",
             "video.mp4",
             "-frames:v",
@@ -586,12 +642,43 @@ mod tests {
     use super::*;
     #[test]
     fn alignment_offsets_and_cues() {
-        let aligned=words(&json!({"characters":["أ","ب"," ","C"],"character_start_times_seconds":[0.0,0.1,0.2,0.3],"character_end_times_seconds":[0.1,0.2,0.3,0.4]}),60.).unwrap();
+        let aligned=words(&json!({"characters":["أ","ب"," ","C"],"character_start_times_seconds":[0.0,0.1,0.2,0.3],"character_end_times_seconds":[0.1,0.2,0.3,0.4]}),60.,1.).unwrap();
         assert_eq!(aligned[0]["text"], "أب");
         assert_eq!(aligned[1]["start"], 60.3);
         let text = captions(&json!({"lines":[{"words":aligned,"text":"أب <C>"}]})).unwrap();
         assert!(text.contains("00:01:00.000 --> 00:01:00.400\nأب &lt;C&gt;"));
-        assert!(words(&json!({"characters":["a"]}), 0.).is_err());
+        assert!(words(&json!({"characters":["a"]}), 0., 1.).is_err());
+    }
+    #[test]
+    fn delivery_slows_words_and_rejects_bad_settings() {
+        let (tempo, pause) = delivery(&json!({"tempo":0.8,"pauseSec":0.7})).unwrap();
+        let aligned = words(
+            &json!({"characters":["a","b"],"character_start_times_seconds":[0.4,0.8],"character_end_times_seconds":[0.8,1.2]}),
+            10.,
+            1. / tempo,
+        )
+        .unwrap();
+        assert_eq!((aligned[0]["start"].as_f64(), pause), (Some(10.5), 0.7));
+        assert!((aligned[0]["end"].as_f64().unwrap() - 11.5).abs() < 1e-9);
+        assert_eq!(delivery(&json!({})).unwrap(), (1., 0.));
+        for bad in [
+            json!({"tempo":0.2}),
+            json!({"tempo":"slow"}),
+            json!({"pauseSec":3}),
+        ] {
+            assert!(delivery(&bad).is_err());
+        }
+    }
+    #[test]
+    fn captions_are_plain_text_and_a_kit_can_turn_them_off() {
+        let line = json!({"lines":[{"text":"$X + 25 = 128$","words":[{"start":0,"end":1}]}]});
+        assert!(captions(&line).unwrap().contains("\nX + 25 = 128\n"));
+        let dir = tempfile::tempdir().unwrap();
+        let kit = dir.path().join("engines/hyperframes/kits/math");
+        fs::create_dir_all(&kit).unwrap();
+        assert!(subtitles(dir.path(), "math").unwrap());
+        fs::write(kit.join("kit.json"), r#"{"subtitles":false}"#).unwrap();
+        assert!(!subtitles(dir.path(), "math").unwrap());
     }
     #[test]
     fn template_is_repeatable_and_treats_slots_as_data() {
@@ -681,7 +768,7 @@ def build(scene,spec):
             hyperframes(root,"scenes/scene-02",&root.join("renders/scene-02.mp4"),"mp4",&mut log).await?;
             ff(root,&["-f","lavfi","-i","sine=frequency=440:duration=3","voice/narration.wav"],&mut log).await?;
             fs::write(root.join("voice/timing.json"),br#"{"lines":[{"text":"Motion","words":[{"word":"Motion","start":0,"end":1}]}]}"#)?;
-            assemble(root,root,2,&mut log).await?;
+            assemble(root,root,2,true,&mut log).await?;
             let scene=|engine:&str|json!({"templateId":"motion","slots":{},"engine":engine,"lines":["A"]});
             let mut route:school_core::video::VideoRoute=serde_json::from_value(json!({"scenes":[scene("blender"),scene("html")]}))?;
             let warnings=qa(root,&route,&mut log).await?;

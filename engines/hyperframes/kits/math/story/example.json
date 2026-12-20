@@ -1,0 +1,49 @@
+{
+  "language": "ar",
+  "lines": [
+    {
+      "id": "L01",
+      "text": "قطيع فيه 128 ماعزاً",
+      "sec": 4
+    },
+    {
+      "id": "L02",
+      "text": "منها 25 ذكوراً",
+      "sec": 3
+    },
+    {
+      "id": "L03",
+      "text": "كم عدد الإناث؟",
+      "sec": 3
+    }
+  ],
+  "slots": {
+    "text": "لدى راعٍ قطيع من الماعز",
+    "groups": [
+      {
+        "icon": "goat",
+        "show": 8,
+        "caption": "كل القطيع",
+        "value": "128",
+        "at": "L01"
+      },
+      {
+        "icon": "goat",
+        "show": 2,
+        "caption": "الذكور",
+        "value": "25",
+        "at": "L02"
+      },
+      {
+        "icon": "goat",
+        "show": 6,
+        "caption": "الإناث",
+        "value": "؟",
+        "unknown": true,
+        "at": "L03"
+      }
+    ],
+    "ask": "كم عدد الإناث؟",
+    "askAt": "L03"
+  }
+}

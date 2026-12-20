@@ -9,7 +9,7 @@
     "label": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 40,
+      "maxLength": 60,
       "description": "small heading above, e.g. 'القوى' (optional)"
     },
     "steps": {

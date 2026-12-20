@@ -414,6 +414,7 @@ impl Work<'_> {
                 let mut meta = metadata(&context, self.item, self.version);
                 if self.kind == ItemKind::Video && self.pipeline.video {
                     meta["video"] = json!(self.read_json("qa.json")?["stub"] != true);
+                    meta["captions"] = json!(self.subtitles()?);
                 }
                 let html = tokio::task::spawn_blocking(move || {
                     school_core::render::render_page(&project, &typed, &meta)

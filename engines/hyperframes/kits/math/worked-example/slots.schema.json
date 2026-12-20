@@ -10,7 +10,7 @@
     "label": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 30,
+      "maxLength": 60,
       "description": "default: مثال / Example"
     },
     "problem": {

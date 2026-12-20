@@ -15,6 +15,22 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-20 First real maths video was too fast and too abstract
+- Category / Area / Status: correction / video / promoted
+- What happened: Awss found the speech too fast, an example mentioned before it was introduced, "حل" read as "hul", and equations without shapes. Scenes and the thumbnail also started empty.
+- What to do next time: Teach less and slowly, introduce each example with pictures, write full tashkeel on words with two readings, and look at the first frame of every scene.
+- Promoted to: VIDEO_CRITERIA M1–M8, script, criteria-check and route prompts
+
+## 2026-12-20 ElevenLabs v4 ignores the speed setting
+- Category / Area / Status: knowledge_gap / video / resolved
+- What happened: The same line at speed 0.7, 0.8 and 1.0 came back with almost the same length.
+- What to do next time: Set `tempo` in the voice file, which slows the audio with FFmpeg and stretches the word timings.
+
+## 2026-12-20 A sleeping Mac pauses the run
+- Category / Area / Status: knowledge_gap / infra / resolved
+- What happened: The Mac slept during a render and the pipeline stopped until it woke.
+- What to do next time: Run `caffeinate -i -w <server pid>` while a video is being made.
+
 ## 2026-12-19 Count rendered frames for scene limits
 - Category / Area / Status: best_practice / video / resolved
 - What happened: Narration seconds and rendered frame boundaries can differ. The audio track can also outlast the picture.

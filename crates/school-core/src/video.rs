@@ -18,6 +18,9 @@ pub struct ScriptLine {
     pub visual: String,
     pub on_screen_text: Option<String>,
     pub pages: Vec<u32>,
+    /// Silence after the line, for thinking or looking. Defaults to the voice file's `pauseSec`.
+    #[schemars(range(min = 0, max = 1.5))]
+    pub pause_sec: Option<f64>,
 }
 #[derive(Deserialize, JsonSchema)]
 pub struct VideoRoute {

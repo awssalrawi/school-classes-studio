@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "groups"
+  ],
+  "properties": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 90,
+      "description": "the situation in one short sentence"
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "icon",
+          "caption"
+        ],
+        "properties": {
+          "icon": {
+            "enum": [
+              "goat",
+              "jar",
+              "box",
+              "coin",
+              "book",
+              "apple",
+              "person"
+            ]
+          },
+          "show": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "how many icons to draw; a symbol of the amount, not the exact count"
+          },
+          "caption": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "what the group is"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 14,
+            "description": "its number and unit, or ? for the unknown; may hold $math$"
+          },
+          "unknown": {
+            "type": "boolean",
+            "description": "dashed amber card"
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^L[0-9]+[a-z]?$",
+            "description": "line id from script.json"
+          }
+        }
+      }
+    },
+    "ask": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "the question, optional"
+    },
+    "askAt": {
+      "type": "string",
+      "pattern": "^L[0-9]+[a-z]?$",
+      "description": "line id from script.json"
+    }
+  }
+}

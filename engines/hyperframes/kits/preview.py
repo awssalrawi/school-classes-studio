@@ -8,7 +8,7 @@
 Builds fake timing from example.json `lines` (id, text, sec). Needs jinja2 (pip install jinja2)."""
 import json, sys, pathlib, subprocess, jinja2, re
 proj = pathlib.Path(__file__).resolve().parents[3]
-out_dir = sorted(proj.glob("target/debug/build/school-core-*/out/fonts.css"), key=lambda p: p.stat().st_mtime)[-1].parent
+out_dir = sorted([*proj.glob("target/debug/build/school-core-*/out/fonts.css"), *proj.glob("target/debug/build/school-core/*/out/fonts.css")], key=lambda p: p.stat().st_mtime)[-1].parent
 assets = {"fonts_css": (out_dir/"fonts.css").read_text(), "katex_css": (out_dir/"katex.css").read_text(),
           "katex_js": (proj/"crates/school-core/assets/katex/katex.min.js").read_text(),
           "gsap_js": (proj/"crates/school-core/assets/gsap/gsap.min.js").read_text()}
