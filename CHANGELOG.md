@@ -11,6 +11,7 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 - Arabic voice is now Asmaa (calm, female, MSA) at 0.92 speed (0.85 was too slow for Awss) with a pause after each line. Razan stays as the alternate.
 - Runner changes (Codex area, for review): voice `settings`, `tempo` and `pauseSec`; `pauseSec` on script lines; `kit.json` subtitles switch; plain text in captions instead of `$…$`; poster taken about 3 s in instead of the first frame.
 - After the first remake: fixed a clipped story title, small text and reversed units in the templates, and lowered the loudness peak target so the encoded sound stays under -1 dBTP.
+- Maths word range is now 210–260: The Arabic Coach speaks about 15 % slower than Asmaa, and lesson 1-4 ran to 4:35 with the old range.
 - Lesson 1-4 was remade end to end with these changes. Video and page checks passed (237.8 s).
 
 ## 2026-12-19 [claude] Sky blue palette

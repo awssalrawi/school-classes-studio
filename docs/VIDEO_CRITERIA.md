@@ -35,7 +35,7 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 
 ## M. Maths videos
 These rules apply to every maths video, on top of the others. Where they differ from A–F, these win.
-- **M1 Slow and calm pace.** The voice speaks at about 0.92 of its normal speed (1.0 was too fast for Awss, 0.85 too slow), with a pause of about 0.7 s after every sentence and 1–1.5 s after a new rule, a question or a result. In Arabic that is 250–310 spoken words (counted in `tts`) and a target length of 190–230 s, never over 240 s (A1). If it does not fit, teach less, never faster.
+- **M1 Slow and calm pace.** The voice speaks at about 0.92 of its normal speed (1.0 was too fast for Awss, 0.85 too slow), with a pause of about 0.7 s after every sentence and 1–1.5 s after a new rule, a question or a result. In Arabic with The Arabic Coach that is 210–260 spoken words (counted in `tts`) and a target length of 190–230 s, never over 240 s (A1). If it does not fit, teach less, never faster.
 - **M2 Calm, quiet voice.** A soft, warm female teacher's voice. No excited or advertising tone, no exclamation marks in `tts`.
 - **M3 No subtitles.** Maths videos have no captions, on screen or in the player. The screen shows the maths and the shapes.
 - **M4 Pronunciation.** In `tts`, every maths term and every word that can be read in two ways carries full tashkeel. The noun "solution" is written حَلّ (read "hal"). Never write the bare حل, and avoid the command حُلَّ: say "جِدْ قيمةَ" instead.
@@ -74,7 +74,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
-- 2026-12-20 · voice · Awss picked The Arabic Coach from 8 samples for Arabic narration, at the same speed and pauses · voice file changed (F3), no rule change
+- 2026-12-20 · voice · Awss picked The Arabic Coach from 8 samples for Arabic narration, at the same speed and pauses · voice file changed (F3); this voice is about 15 % slower, so the M1 word range is now 210–260
 - 2026-12-20 · maths voice samples · Not that slow: slower than the first sample, a bit faster than the newest one · M1 speed 0.85 → 0.92, word range 250–310
 - 2026-12-20 · maths 1-4 v1 · Speech far too fast and confusing; voice not calm and quiet; remove subtitles from maths; "solve" read "hul" instead of "hal"; a honey example mentioned before it was introduced; use 2D shapes; say that a value changes its sign when it crosses the equals sign; make the learner really understand · M1–M8 added; A2, B2, B4, D4, E5 point to them; Arabic voice changed (F3)
 - 2026-12-19 · — · Make the blue lighter, like the sky, and easier on the eye · E4 palette now sky blue (primary #0284C7, dark #0369A1, tint #E0F2FE, background #F5FAFF)

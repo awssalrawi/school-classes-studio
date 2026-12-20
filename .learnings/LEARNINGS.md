@@ -21,6 +21,12 @@ Entry format:
 - What to do next time: Teach less and slowly, introduce each example with pictures, write full tashkeel on words with two readings, and look at the first frame of every scene.
 - Promoted to: VIDEO_CRITERIA M1–M8, script, criteria-check and route prompts
 
+## 2026-12-20 The word range depends on the voice
+- Category / Area / Status: knowledge_gap / video / promoted
+- What happened: The same script took 3:58 with Asmaa and 4:35 with The Arabic Coach, at the same tempo.
+- What to do next time: After a voice change, time one full script and reset the word range before making more videos.
+- Promoted to: VIDEO_CRITERIA M1, script and criteria-check prompts
+
 ## 2026-12-20 ElevenLabs v4 ignores the speed setting
 - Category / Area / Status: knowledge_gap / video / resolved
 - What happened: The same line at speed 0.7, 0.8 and 1.0 came back with almost the same length.
