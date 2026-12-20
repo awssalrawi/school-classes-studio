@@ -1,14 +1,19 @@
 {
   "language": "ar",
   "provider": "elevenlabs",
-  "voiceId": "qi4PkV9c01kb869Vh7Su",
-  "name": "Asmaa – Calm, Encouraging and Clear",
+  "voiceId": "gMB389pj77Qe5nErWNjd",
+  "name": "The Arabic Coach",
   "gender": "female",
   "accent": "Modern Standard Arabic",
   "model": "eleven_v4",
-  "settings": { "stability": 0.8 },
+  "settings": {
+    "stability": 0.8
+  },
   "tempo": 0.92,
   "pauseSec": 0.7,
-  "alternate": { "voiceId": "EUojVLG1QfxaqqH4ce6s", "name": "Razan" },
-  "chosen": "2026-12-20, after Awss heard 1.0 (too fast) and 0.85 (too slow)"
+  "alternate": {
+    "voiceId": "qi4PkV9c01kb869Vh7Su",
+    "name": "Asmaa"
+  },
+  "chosen": "2026-12-20, Awss picked it from 8 samples (Iraqi, Gulf and MSA voices); tempo and pause kept from the Asmaa tests"
 }
