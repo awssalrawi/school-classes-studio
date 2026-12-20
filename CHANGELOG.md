@@ -5,7 +5,7 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 ## 2026-12-20 [claude] Better maths videos from Awss's first review
 - Criteria v3: new section M for maths (slow pace, calm voice, no subtitles, pronunciation, introduced examples, 2D shapes, the sign change across `=`, every step explained). Script, criteria-check and route prompts follow it.
 - Four new maths templates: `story`, `bar-model`, `balance-scale` and `move-term`. Existing templates no longer start empty, and the small text is larger.
-- Arabic voice is now Asmaa (calm, female, MSA) at 0.85 speed with a pause after each line. Razan stays as the alternate.
+- Arabic voice is now Asmaa (calm, female, MSA) at 0.92 speed (0.85 was too slow for Awss) with a pause after each line. Razan stays as the alternate.
 - Runner changes (Codex area, for review): voice `settings`, `tempo` and `pauseSec`; `pauseSec` on script lines; `kit.json` subtitles switch; plain text in captions instead of `$…$`; poster taken about 3 s in instead of the first frame.
 
 ## 2026-12-19 [claude] Sky blue palette

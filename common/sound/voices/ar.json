@@ -7,8 +7,8 @@
   "accent": "Modern Standard Arabic",
   "model": "eleven_v4",
   "settings": { "stability": 0.8 },
-  "tempo": 0.85,
+  "tempo": 0.92,
   "pauseSec": 0.7,
   "alternate": { "voiceId": "EUojVLG1QfxaqqH4ce6s", "name": "Razan" },
-  "chosen": "2026-12-20, pending Awss's listen (asked for a calmer, quieter and slower voice than Razan)"
+  "chosen": "2026-12-20, after Awss heard 1.0 (too fast) and 0.85 (too slow)"
 }
