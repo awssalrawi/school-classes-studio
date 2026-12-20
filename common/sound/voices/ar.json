@@ -9,11 +9,12 @@
   "settings": {
     "stability": 0.8
   },
-  "tempo": 0.92,
-  "pauseSec": 0.7,
+  "pauseSec": 0.6,
   "alternate": {
     "voiceId": "qi4PkV9c01kb869Vh7Su",
     "name": "Asmaa"
   },
-  "chosen": "2026-12-20, Awss picked it from 8 samples (Iraqi, Gulf and MSA voices); tempo and pause kept from the Asmaa tests"
+  "chosen": "2026-12-20, Awss picked it from 8 samples (Iraqi, Gulf and MSA voices); tempo and pause kept from the Asmaa tests",
+  "wordsPerSec": 1.45,
+  "note": "wordsPerSec sets the speed for any voice: the runner measures the voice and speeds it up or slows it down to this rate (M1). tempo is used only without wordsPerSec."
 }

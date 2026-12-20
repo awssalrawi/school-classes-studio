@@ -5,6 +5,11 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 ## 2026-12-20 [claude] Arabic voice: The Arabic Coach
 - Awss compared 8 voices on the same maths line (3 Iraqi women, MSA, Gulf, an Iraqi man and Razan) and picked The Arabic Coach (gMB389pj77Qe5nErWNjd, female, MSA). `common/sound/voices/ar.json` now uses it; tempo 0.92, pause 0.7 s and stability 0.8 stay. Asmaa is the alternate.
 
+## 2026-12-21 [claude] Voice pace, word-timed pictures, matching screen text, pronunciation
+- Awss's review of lesson 1-4 v6. Criteria v4: M1 is now a speaking rate, and M9 (screen words are voice words) and M10 (pictures on their word) are new.
+- Runner (Codex area, for review): `wordsPerSec` in the voice file sets the speed for any voice after measuring it; `common/sound/pronunciation/<language>.json` respells words before speech; the route is checked for screen words the voice does not say, rewritten once, then flagged.
+- Templates: `at()` takes a word (`L02:الإناث`), `when()` times items that share a line by their own word, and `cue()` times the story question. Slot schemas accept the word form.
+
 ## 2026-12-20 [claude] Better maths videos from Awss's first review
 - Criteria v3: new section M for maths (slow pace, calm voice, no subtitles, pronunciation, introduced examples, 2D shapes, the sign change across `=`, every step explained). Script, criteria-check and route prompts follow it.
 - Four new maths templates: `story`, `bar-model`, `balance-scale` and `move-term`. Existing templates no longer start empty, and the small text is larger.

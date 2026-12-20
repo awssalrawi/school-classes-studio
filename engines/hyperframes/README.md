@@ -30,7 +30,7 @@ The runner (`media::build`) renders `scene.html` with MiniJinja (HTML autoescape
 ## Rules for writing a template
 - Copy an existing `scene.html` to start. Keep the BASE markers; edit shared look only in `_base/` and run `sync_base.py`.
 - Put slot text on the page **only** with the `rich()` helper (text nodes + KaTeX for `$…$`) or `tex()` for LaTeX slots. Never `innerHTML` with slot data.
-- Times come from line ids: `at("L05", 0.1)` = local seconds 10 % into line L05. Never hard-code seconds; `nth(i)` is the fallback when a slot has no `at`. `when(items, first)` gives the times for a list and spreads items that share a line; `first` puts the first one at 0.
+- Times come from line ids: `at("L05", 0.1)` = local seconds 10 % into line L05. Never hard-code seconds; `nth(i)` is the fallback when a slot has no `at`. `when(items, first)` gives the times for a list; items that share a line appear on their own word (`at` like `L02:الإناث`, or the item's caption found in the line), else spread in order; `first` puts the first one at 0. `cue(id, text)` is the time the voice says the first word of `text`.
 - No empty first frame: `enter()` shows anything due in the first 0.4 s from frame 0.
 - One root `#root` with `data-composition-id="scene"`, one `#stage.clip` covering `duration`, one paused timeline registered as `window.__timelines["scene"]`. Use `fromTo`, no timers, no randomness, no network.
 - Keep content inside the safe box (96 px sides, nothing in the bottom 150 px: captions). Entrances ≤ 0.6 s, no idle motion (E6).

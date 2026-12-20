@@ -210,7 +210,103 @@ fn check_route(
     Ok(available)
 }
 
+/// A word without its usual Arabic prefixes and endings, so "الإناث" matches "إناثٌ" (M9).
+fn stem(word: &str) -> String {
+    let mut w = media::plain(word);
+    let len = |w: &str| w.chars().count();
+    for p in ["و", "ف"] {
+        if len(&w) > 2 && w.starts_with(p) {
+            w = w[p.len()..].to_owned();
+        }
+    }
+    for p in ["بال", "كال", "لل", "ال", "ب", "ل", "ك"] {
+        if len(&w) > p.chars().count() + 2 && w.starts_with(p) {
+            w = w[p.len()..].to_owned();
+            break;
+        }
+    }
+    for s in ["ات", "ين", "ون", "ها", "ه", "ا", "ي"] {
+        if len(&w) > s.chars().count() + 2 && w.ends_with(s) {
+            w.truncate(w.len() - s.len());
+            break;
+        }
+    }
+    w
+}
+fn arabic_words(text: &str) -> Vec<&str> {
+    // Maths between $ signs is read from the formula, not checked word by word.
+    text.split('$')
+        .step_by(2)
+        .flat_map(|t| {
+            t.split(|c: char| c.is_whitespace() || "،,.:؛;؟?!()«»\"'·/-–—=+×÷".contains(c))
+        })
+        .filter(|w| w.chars().any(|c| ('\u{0621}'..='\u{064A}').contains(&c)))
+        .collect()
+}
+fn slot_text<'a>(v: &'a Value, key: &str, out: &mut Vec<&'a str>) {
+    match v {
+        Value::String(s)
+            if !matches!(
+                key,
+                "at" | "icon" | "from" | "latex" | "equation" | "becomes"
+            ) && !key.ends_with("At") =>
+        {
+            out.push(s)
+        }
+        Value::Array(a) => a.iter().for_each(|x| slot_text(x, key, out)),
+        Value::Object(o) => o.iter().for_each(|(k, x)| slot_text(x, k, out)),
+        _ => {}
+    }
+}
+/// M9: every Arabic word on screen is a word the voice says in that scene.
+pub(super) fn screen_mismatch(script: &VideoScript, route: &VideoRoute) -> Vec<String> {
+    let mut misses = vec![];
+    for (i, scene) in route.scenes.iter().enumerate() {
+        // The end card shows the lesson's title and class, which are fixed labels.
+        if scene.template_id.ends_with("end-card") {
+            continue;
+        }
+        let said: HashSet<String> = script
+            .lines
+            .iter()
+            .filter(|l| scene.lines.contains(&l.id))
+            .flat_map(|l| arabic_words(&l.tts).into_iter().map(stem))
+            .collect();
+        let mut shown = vec![];
+        for (k, v) in &scene.slots {
+            slot_text(v, k, &mut shown);
+        }
+        let mut missing: Vec<&str> = vec![];
+        for word in shown.iter().flat_map(|t| arabic_words(t)) {
+            let w = stem(word);
+            let heard = w.chars().count() < 2
+                || said.iter().any(|s| {
+                    *s == w
+                        || (w.chars().count() >= 3
+                            && s.chars().count() >= 3
+                            && (s.starts_with(&w) || w.starts_with(s.as_str())))
+                });
+            if !heard && !missing.contains(&word) {
+                missing.push(word);
+            }
+        }
+        if !missing.is_empty() {
+            misses.push(format!(
+                "Scene {} ({}, lines {}): the voice does not say {}",
+                i + 1,
+                scene.template_id,
+                scene.lines.join(" "),
+                missing.join(", ")
+            ));
+        }
+    }
+    misses
+}
+
 impl Work<'_> {
+    pub(super) fn screen_mismatch(&self) -> Result<Vec<String>> {
+        Ok(screen_mismatch(&self.script()?, &self.route()?))
+    }
     pub(super) fn read_json(&self, file: &str) -> Result<Value> {
         Ok(serde_json::from_slice(
             &self.app.storage.get(&self.key(file))?,
@@ -753,5 +849,20 @@ mod tests {
         assert!(verify(&data, "physics").is_err());
         data["scenes"][0]["slots"]["prompt"] = json!("A stream");
         assert!(verify(&data, "physics").unwrap());
+    }
+    #[test]
+    fn screen_words_must_be_said_in_the_scene() {
+        let script: VideoScript = serde_json::from_value(json!({"lines":[
+            {"id":"L01","text":"t","tts":"فكم عددُ الإناثِ؟","targetSec":3,"beat":"hook","visual":"v","onScreenText":null,"pages":[1]},
+            {"id":"L02","text":"t","tts":"الدَّرسُ التّالي","targetSec":3,"beat":"end","visual":"v","onScreenText":null,"pages":[]}]})).unwrap();
+        let route = |label: &str| -> VideoRoute {
+            serde_json::from_value(json!({"scenes":[
+                {"templateId":"story","lines":["L01"],"slots":{"text":label,"groups":[{"caption":"الإناث","at":"L01","icon":"goat"}],"equation":"$X$"}},
+                {"templateId":"end-card","lines":["L02"],"slots":{"title":"حلّ المعادلات"}}]})).unwrap()
+        };
+        assert!(screen_mismatch(&script, &route("كم عدد الإناث؟ $X + 1$")).is_empty());
+        let miss = screen_mismatch(&script, &route("كم عدد الذكور؟"));
+        assert_eq!(miss.len(), 1);
+        assert!(miss[0].contains("الذكور") && miss[0].starts_with("Scene 1"));
     }
 }

@@ -1,4 +1,4 @@
-# Video Criteria (v3, 2026-12-20)
+# Video Criteria (v4, 2026-12-21)
 
 The standard every lesson video and practice file must meet. The `criteria-reviewer` agent checks each rule by its ID. When the user gives feedback, add it to the log at the bottom, turn it into a rule (new ID or edited rule), and bump the version. Never delete a rule silently: mark it `retired` with the date.
 
@@ -35,13 +35,15 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 
 ## M. Maths videos
 These rules apply to every maths video, on top of the others. Where they differ from A–F, these win.
-- **M1 Slow and calm pace.** The voice speaks at about 0.92 of its normal speed (1.0 was too fast for Awss, 0.85 too slow), with a pause of about 0.7 s after every sentence and 1–1.5 s after a new rule, a question or a result. In Arabic with The Arabic Coach that is 210–260 spoken words (counted in `tts`) and a target length of 190–230 s, never over 240 s (A1). If it does not fit, teach less, never faster.
+- **M1 Calm, steady pace.** The voice speaks 1.45 words per second while talking (`wordsPerSec` in the voice file; the runner measures each voice and adjusts its speed, so a new voice keeps the same pace). Awss found 1.62 too fast and 1.18 too slow. A pause of about 0.6 s follows every sentence, and 1–1.5 s follows a new rule, a question or a result. In Arabic that is 250–290 spoken words (counted in `tts`) and 200–230 s, never over 240 s (A1). If it does not fit, teach less, never faster.
 - **M2 Calm, quiet voice.** A soft, warm female teacher's voice. No excited or advertising tone, no exclamation marks in `tts`.
 - **M3 No subtitles.** Maths videos have no captions, on screen or in the player. The screen shows the maths and the shapes.
-- **M4 Pronunciation.** In `tts`, every maths term and every word that can be read in two ways carries full tashkeel. The noun "solution" is written حَلّ (read "hal"). Never write the bare حل, and avoid the command حُلَّ: say "جِدْ قيمةَ" instead.
+- **M4 Pronunciation.** In `tts`, every maths term and every word that can be read in two ways carries full tashkeel. Tashkeel alone is not always enough: a word the voice still says wrong goes into `common/sound/pronunciation/ar.json` with the spelling that works, the same day a reviewer hears it, and the runner uses that spelling every time. The noun "solution" is written حَلّ (read "hal"). Never write the bare حل, and avoid the command حُلَّ: say "جِدْ قيمةَ" instead.
 - **M5 Introduce every example.** Before its equation, each example tells its story and shows it in pictures: who, what we know, what we look for. Never refer to something the student has not met yet in this video ("the honey example"). One example is explained in full. A short second one may follow for the other case, with its own introduction.
 - **M6 Shapes explain.** At least 3 scenes use 2D shapes (pictures, balance scale, bars, moving terms, number line). Never more than 2 text-only or equation-only scenes in a row.
 - **M7 The sign changes across the equals sign.** In any lesson that solves equations by adding or subtracting, say and show that a term that crosses `=` changes its sign: + becomes −, and − becomes +. First show why with the balance (the same operation on both sides), then the shortcut, next to the book's own method. This applies only to added or subtracted terms. A multiplier or divisor moves as its inverse operation and does not change sign. Awss asked for this rule, so it is allowed under C1 even where the book does not word it this way.
+- **M9 The screen says what the voice says.** Every Arabic word on screen in a scene is a word the voice says in that scene (from its `tts`). No synonyms, no extra words, no headings the voice does not read. The runner checks this after the route; a failed check sends the route back once, then shows a warning in review. Maths is shown as the book writes it.
+- **M10 Pictures appear on their word.** When a line names several things, each picture, number or label appears when the voice says its word, not spread over the line. The route gives the word with the line id (`"at":"L02:الإناث"`); without it the template finds the item's caption in the line. Nothing appears before the voice names it.
 - **M8 Every step says what and why.** One small step per sentence, and the screen changes with it. Nothing stays still for more than about 8 s except during a thinking pause. Text is large, and no scene starts empty.
 
 ## F. Sound
@@ -74,6 +76,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2026-12-21 · maths 1-4 v6 · Voice very slow again; the females picture appeared while the voice said "25 males", and the other way round; screen text does not match the voice 100 %; مزارع said "mezari"; use a blackboard for maths texts · M1 now a speaking rate (1.45 words/s) for any voice; M4 pronunciation list; M9 screen words = voice words (checked by the runner); M10 pictures on their word. Blackboard: E4/E6 in the chalkboard change
 - 2026-12-20 · voice · Awss picked The Arabic Coach from 8 samples for Arabic narration, at the same speed and pauses · voice file changed (F3); this voice is about 15 % slower, so the M1 word range is now 210–260
 - 2026-12-20 · maths voice samples · Not that slow: slower than the first sample, a bit faster than the newest one · M1 speed 0.85 → 0.92, word range 250–310
 - 2026-12-20 · maths 1-4 v1 · Speech far too fast and confusing; voice not calm and quiet; remove subtitles from maths; "solve" read "hul" instead of "hal"; a honey example mentioned before it was introduced; use 2D shapes; say that a value changes its sign when it crosses the equals sign; make the learner really understand · M1–M8 added; A2, B2, B4, D4, E5 point to them; Arabic voice changed (F3)
