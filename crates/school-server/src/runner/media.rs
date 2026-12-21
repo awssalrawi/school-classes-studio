@@ -6,6 +6,7 @@ use school_core::video::VideoScript;
 use serde_json::{Value, json};
 use std::{
     fs,
+    hash::Hasher,
     path::{Path, PathBuf},
     process::Output,
 };
@@ -604,29 +605,96 @@ fn captions(timing: &Value, offset: f64) -> Result<String> {
 const INTRO: f64 = 2.4;
 /// Three soft bell notes that rise as the logo lights up.
 const CHIME: &str = "aevalsrc='0.10*(gte(t,0.15)*sin(2*PI*392*(t-0.15))*exp(-2.4*(t-0.15))*min(1,(t-0.15)*60)+gte(t,0.7)*sin(2*PI*523.25*(t-0.7))*exp(-2.4*(t-0.7))*min(1,(t-0.7)*60)+gte(t,1.25)*sin(2*PI*659.25*(t-1.25))*exp(-2*(t-1.25))*min(1,(t-1.25)*60))':s=48000:d=4";
-/// The platform logo that opens every video (B1). Skipped when the project has no logo.
+/// The platform logo that opens every video (B1). Blender renders it once; the clip in `data/work/brand`
+/// is reused until the logo, the colours or the scene change. Skipped when the project has no logo.
 async fn intro(project: &Path, root: &Path, log: &mut Transcript) -> Result<bool> {
-    let logo = project.join("common/brand/logo.svg");
-    let scene = project.join("engines/hyperframes/kits/_base/logo-intro.html");
-    if !logo.is_file() || !scene.is_file() {
+    let sources = [
+        "engines/blender/logo_intro.py",
+        "common/brand/logo.svg",
+        "common/brand/brand.json",
+    ];
+    if sources.iter().any(|f| !project.join(f).is_file()) {
         return Ok(false);
     }
-    let brand: Value = serde_json::from_slice(&fs::read(project.join("common/brand/brand.json"))?)?;
-    let html = build(
-        &fs::read_to_string(scene)?,
-        &json!({"brand":brand,"logo":fs::read_to_string(logo)?,"duration":INTRO}),
-    )?;
-    fs::create_dir_all(root.join("scenes/intro"))?;
+    let mut hash = std::hash::DefaultHasher::new();
+    for file in sources {
+        hash.write(&fs::read(project.join(file))?);
+    }
+    let cache = project.join("data/work/brand");
+    let clip = cache.join(format!("logo-intro-{:016x}.mp4", hash.finish()));
     fs::create_dir_all(root.join("renders"))?;
-    fs::write(root.join("scenes/intro/index.html"), html)?;
-    hyperframes(
-        root,
-        "scenes/intro",
-        &root.join("renders/intro.mp4"),
-        "mp4",
-        log,
-    )
-    .await?;
+    if !clip.is_file() {
+        fs::create_dir_all(&cache)?;
+        let count = (INTRO * 30.).round() as u64;
+        let n = count.to_string();
+        let frames_dir = root.join("intro-frames");
+        fs::create_dir_all(&frames_dir)?;
+        let frames_dir = frames_dir.canonicalize()?;
+        let bin = std::env::var("BLENDER_BIN").unwrap_or_else(|_| "blender".into());
+        let [scene, logo, brand] = sources;
+        run(
+            project,
+            &bin,
+            &[
+                "-b",
+                "--factory-startup",
+                "-P",
+                scene,
+                "--",
+                logo,
+                brand,
+                frames_dir.to_str().context("Invalid path")?,
+                &n,
+            ],
+            log,
+        )
+        .await?;
+        // Blender may return zero even on a Python exception.
+        ensure!(
+            frames_dir.join(format!("frame-{count:04}.png")).is_file(),
+            "Blender did not finish the logo opening"
+        );
+        // Same encoding as the HyperFrames scenes, because the clips are joined without encoding again.
+        ff(
+            root,
+            &[
+                "-framerate",
+                "30",
+                "-i",
+                "intro-frames/frame-%04d.png",
+                "-vf",
+                "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                "-c:v",
+                "libx264",
+                "-profile:v",
+                "high",
+                "-level",
+                "4.0",
+                "-bf",
+                "0",
+                "-crf",
+                "16",
+                "-color_range",
+                "tv",
+                "-colorspace",
+                "bt709",
+                "-color_trc",
+                "bt709",
+                "-color_primaries",
+                "bt709",
+                "-video_track_timescale",
+                "15360",
+                "renders/intro.mp4",
+            ],
+            log,
+        )
+        .await?;
+        fs::remove_dir_all(frames_dir)?;
+        let part = clip.with_extension("part");
+        fs::copy(root.join("renders/intro.mp4"), &part)?;
+        fs::rename(part, &clip)?;
+    }
+    fs::copy(clip, root.join("renders/intro.mp4"))?;
     Ok(true)
 }
 pub(super) async fn assemble(

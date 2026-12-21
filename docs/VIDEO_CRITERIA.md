@@ -8,7 +8,7 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 - **A3** One video teaches **one idea** from its book pages. If the pages hold more, the curriculum plan must split them.
 
 ## B. Structure
-- **B1** Every video opens with the النور logo (2.4 s, added by the runner, in Arabic). The hook starts right after it, within 5 s: a question, a surprising fact, a real-life example or a short puzzle tied to the lesson. No other title or greeting first.
+- **B1** Every video opens with the النور logo (2.4 s, added by the runner, in Arabic: 3D brick wall letters in Naskh, with the sun as the dot of the ن). The hook starts right after it, within 5 s: a question, a surprising fact, a real-life example or a short puzzle tied to the lesson. No other title or greeting first.
 - **B2** Then: what you will learn (one sentence) → explanation in small steps → one worked example (maths: see M5 for a short second one) → a 2–3 line recap → one quick check question the student answers in their head.
 - **B3** A visual change at least every 8–12 s; a new beat (example, reveal, question) every 30–40 s.
 - **B4** End card (≤ 4 s): lesson title, grade and subject, "next lesson" title. Maths: ≤ 6 s, because the speech is slower.
@@ -78,6 +78,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2026-12-21 · النور logo · Flat letters are not nice, make them like a 3D wall and keep the sun; the brick one is better, but the و looks bad in that font; Naskh chosen · logo.svg, logo_intro.py
 - 2026-12-21 · maths 1-4 v8 · Good. جِدْ was said "jiddu", it must be "jid"; open every video with a logo of the platform name النور in Arabic; is adding two negative numbers already taught (X + 11 = −33)?; the moving term overlapped the other number · pronunciation list; B1 logo; M12 reminder; move-term timing fixed. The book takes adding negatives as known (pp. 7, 12)
 - 2026-12-21 · maths 1-4 v6 · Voice very slow again; the females picture appeared while the voice said "25 males", and the other way round; screen text does not match the voice 100 %; مزارع said "mezari"; use a blackboard for maths texts · M1 now a speaking rate (1.45 words/s) for any voice; M4 pronunciation list; M10 screen words = voice words (checked by the runner); M11 pictures on their word. Blackboard: M9 in the chalkboard change
 - 2026-12-20 · voice · Awss picked The Arabic Coach from 8 samples for Arabic narration, at the same speed and pauses · voice file changed (F3); this voice is about 15 % slower, so the M1 word range is now 210–260
