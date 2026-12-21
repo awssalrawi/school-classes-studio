@@ -257,6 +257,18 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
             .with_context(|| format!("Stage {name}"))?;
         // A timeout during the second check must not grant a second rewrite on resume.
         corrected |= result.corrected;
+        // M10: the screen must use the voice's words. One rewrite of the route, then a review warning.
+        if name == "route" && copy.is_none() && result.real {
+            let misses = work.screen_mismatch()?;
+            if !misses.is_empty() {
+                let report = serde_json::json!({"pass":false,"needsCorrection":true,"rules":[{"id":"M10","pass":false,"note":format!("Use only words the voice says in the same scene, taken from its tts. {}", misses.join(". "))}]});
+                result = work.stage(name, None, Some(&report)).await?;
+                let misses = work.screen_mismatch()?;
+                if !misses.is_empty() {
+                    result.warnings.push(format!("M10: {}", misses.join(". ")));
+                }
+            }
+        }
         if matches!(name, "criteria-check" | "qa")
             && copy.is_none()
             && result.real

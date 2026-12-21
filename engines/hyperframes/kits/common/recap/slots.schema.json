@@ -31,8 +31,8 @@
           },
           "at": {
             "type": "string",
-            "pattern": "^L[0-9]+[a-z]?$",
-            "description": "line id from script.json"
+            "pattern": "^L[0-9]+[a-z]?(:[^\\s:]+)?$",
+            "description": "line id from script.json, optionally with the word that triggers it: L02:الإناث"
           }
         }
       }

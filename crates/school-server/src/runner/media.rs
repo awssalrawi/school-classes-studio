@@ -78,9 +78,94 @@ fn delivery(config: &Value) -> Result<(f64, f64)> {
         v => v.as_f64().with_context(|| format!("Invalid {key}")),
     };
     let (tempo, pause) = (number("tempo", 1.)?, number("pauseSec", 0.)?);
-    ensure!((0.7..=1.2).contains(&tempo), "tempo outside 0.7 to 1.2");
+    ensure!((0.7..=1.3).contains(&tempo), "tempo outside 0.7 to 1.3");
     ensure!((0. ..=MAX_PAUSE).contains(&pause), "Invalid pauseSec");
     Ok((tempo, pause))
+}
+/// With `wordsPerSec` the speed follows a speaking rate, so any voice sounds the same pace (M1).
+/// `words` and `speech` are the word count and seconds of speech of the unslowed lines.
+fn tempo_for(config: &Value, fixed: f64, words: usize, speech: f64) -> Result<f64> {
+    let Some(target) = config.get("wordsPerSec").filter(|v| !v.is_null()) else {
+        return Ok(fixed);
+    };
+    let target = target.as_f64().context("Invalid wordsPerSec")?;
+    ensure!((0.8..=3.).contains(&target), "wordsPerSec outside 0.8 to 3");
+    ensure!(words > 0 && speech > 0., "No speech to measure");
+    Ok((target * speech / words as f64).clamp(0.7, 1.3))
+}
+/// Arabic letters without short vowels, with the forms of alef, ya and ta marbuta merged.
+pub(super) fn plain(word: &str) -> String {
+    word.chars()
+        .filter_map(|c| match c {
+            '\u{064B}'..='\u{0652}' | '\u{0670}' | '\u{0640}' => None,
+            'أ' | 'إ' | 'آ' | 'ٱ' => Some('ا'),
+            'ى' | 'ئ' => Some('ي'),
+            'ة' => Some('ه'),
+            'ؤ' => Some('و'),
+            c if c.is_alphanumeric() => Some(c),
+            _ => None,
+        })
+        .collect()
+}
+/// Spellings from `common/sound/pronunciation/<language>.json` that make the voice say a word right (M4).
+/// A rule matches the plain word, also after the prefixes و ف ب ل ك and ال.
+fn pronounce(tts: &str, rules: &[(String, String)]) -> String {
+    tts.split(' ')
+        .map(|token| {
+            let core = token.trim_matches(|c: char| {
+                !c.is_alphabetic() && !('\u{064B}'..='\u{0652}').contains(&c)
+            });
+            let bare = plain(core);
+            for (word, say) in rules {
+                if let Some(prefix) = bare.strip_suffix(word.as_str())
+                    && [
+                        "", "و", "ف", "ب", "ل", "ك", "ال", "وال", "فال", "بال", "كال", "لل", "ولل",
+                    ]
+                    .contains(&prefix)
+                {
+                    // Keep the token's own prefix letters and punctuation around the new spelling.
+                    let letters = prefix.chars().count();
+                    let mut cut = String::new();
+                    let mut n = 0;
+                    for c in core.chars() {
+                        if !plain(&c.to_string()).is_empty() {
+                            if n == letters {
+                                break;
+                            }
+                            n += 1;
+                        }
+                        cut.push(c);
+                    }
+                    return token.replacen(core, &format!("{cut}{say}"), 1);
+                }
+            }
+            token.to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+fn pronunciation(project: &Path, language: &str) -> Result<Vec<(String, String)>> {
+    let file = project
+        .join("common/sound/pronunciation")
+        .join(format!("{language}.json"));
+    if !file.is_file() {
+        return Ok(vec![]);
+    }
+    let data: Value = serde_json::from_slice(&fs::read(file)?)?;
+    data["words"]
+        .as_array()
+        .context("Pronunciation file needs words")?
+        .iter()
+        .map(|w| {
+            let word = plain(w["word"].as_str().context("Missing word")?);
+            let say = w["say"].as_str().context("Missing say")?.trim().to_owned();
+            ensure!(
+                !word.is_empty() && !say.is_empty() && !say.contains(char::is_whitespace),
+                "Invalid pronunciation rule"
+            );
+            Ok((word, say))
+        })
+        .collect()
 }
 
 /// `stretch` is the output length of one second of the original speech.
@@ -135,18 +220,18 @@ pub(super) async fn voice(
             && id.bytes().all(|b| b.is_ascii_alphanumeric()),
         "Invalid voice config"
     );
-    let (tempo, pause) = delivery(&config)?;
+    let (fixed, pause) = delivery(&config)?;
+    let rules = pronunciation(project, context["language"].as_str().unwrap_or_default())?;
     let key =
         std::env::var("ELEVENLABS_API_KEY").context("Set ELEVENLABS_API_KEY in .env.local")?;
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
     fs::create_dir_all(root.join("voice/lines"))?;
-    let mut lines = vec![];
-    let mut list = String::new();
-    let mut offset = 0.;
+    let mut said = vec![];
     for (i, line) in script.lines.iter().enumerate() {
-        let mut request = json!({"model_id":"eleven_v4","text":line.tts});
+        let spoken = pronounce(&line.tts, &rules);
+        let mut request = json!({"model_id":"eleven_v4","text":spoken});
         if config["settings"].is_object() {
             request["voice_settings"] = config["settings"].clone();
         }
@@ -170,6 +255,22 @@ pub(super) async fn voice(
                     .context("No ElevenLabs audio")?,
             )?,
         )?;
+        said.push((spoken, data["alignment"].clone()));
+    }
+    // Measure the voice before slowing it, so the pace does not depend on which voice is set.
+    let (mut count, mut speech) = (0, 0.);
+    for (_, a) in &said {
+        let w = words(a, 0., 1.)?;
+        count += w.len();
+        speech +=
+            w.last().unwrap()["end"].as_f64().unwrap_or(0.) - w[0]["start"].as_f64().unwrap_or(0.);
+    }
+    let tempo = tempo_for(&config, fixed, count, speech)?;
+    let mut lines = vec![];
+    let mut list = String::new();
+    let mut offset = 0.;
+    for (i, (line, (spoken, alignment))) in script.lines.iter().zip(&said).enumerate() {
+        let mp3 = format!("voice/lines/{:03}.mp3", i + 1);
         let wav = format!("line-{i}.wav");
         // The model ignores a speed setting, so slow the speech here at the same pitch.
         // The pause belongs to its line, so the next scene opens on its first word.
@@ -182,8 +283,8 @@ pub(super) async fn voice(
         )
         .await?;
         let end = offset + duration(&probe(root, &wav, log).await?)?;
-        let aligned = words(&data["alignment"], offset, 1. / tempo)?;
-        lines.push(json!({"id":line.id,"text":line.text,"start":offset,"end":end,"words":aligned}));
+        let aligned = words(alignment, offset, 1. / tempo)?;
+        lines.push(json!({"id":line.id,"text":line.text,"spoken":spoken,"start":offset,"end":end,"words":aligned}));
         list += &format!("file '{wav}'\n");
         offset = end;
     }
@@ -205,7 +306,7 @@ pub(super) async fn voice(
     fs::write(
         root.join("voice/timing.json"),
         serde_json::to_vec_pretty(
-            &json!({"lines":lines,"duration":offset,"voiceId":id,"model":"eleven_v4","tempo":tempo}),
+            &json!({"lines":lines,"duration":offset,"voiceId":id,"model":"eleven_v4","tempo":tempo,"wordsPerSec":count as f64 / speech * tempo}),
         )?,
     )?;
     Ok(())
@@ -517,9 +618,9 @@ pub(super) async fn assemble(
             "-i",
             music.to_str().context("Invalid music path")?,
         ]);
-        "[1:a]loudnorm=I=-16:TP=-1.5:LRA=7[v];[2:a]volume=-36dB[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.87:level=false[a]"
+        "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[v];[2:a]volume=-36dB[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.75:level=false[a]"
     } else {
-        "[1:a]loudnorm=I=-16:TP=-1.5:LRA=7[a]"
+        "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[a]"
     };
     args.extend([
         "-filter_complex",
@@ -668,6 +769,21 @@ mod tests {
         ] {
             assert!(delivery(&bad).is_err());
         }
+    }
+    #[test]
+    fn pace_follows_the_speaking_rate_and_words_get_their_spelling() {
+        let config = json!({"wordsPerSec":1.4});
+        // 140 words in 120 s of speech is 1.17 words/s, so speed up by 1.2.
+        assert!((tempo_for(&config, 0.9, 140, 120.).unwrap() - 1.2).abs() < 1e-9);
+        assert_eq!(tempo_for(&json!({}), 0.9, 140, 120.).unwrap(), 0.9);
+        assert!(tempo_for(&json!({"wordsPerSec":5}), 1., 1, 1.).is_err());
+        assert_eq!(plain("مُزارِعٌ"), "مزارع");
+        let rules = vec![("مزارع".to_owned(), "مُوزارِع".to_owned())];
+        assert_eq!(
+            pronounce("جَمَعَ مُزارِعٌ، والمُزارِعُ فرِح", &rules),
+            "جَمَعَ مُوزارِع، والمُوزارِع فرِح"
+        );
+        assert_eq!(pronounce("زارع", &rules), "زارع");
     }
     #[test]
     fn captions_are_plain_text_and_a_kit_can_turn_them_off() {

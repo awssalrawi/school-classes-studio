@@ -12,11 +12,19 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 ## 2026-12-20 [claude] Arabic voice: The Arabic Coach
 - Awss compared 8 voices on the same maths line (3 Iraqi women, MSA, Gulf, an Iraqi man and Razan) and picked The Arabic Coach (gMB389pj77Qe5nErWNjd, female, MSA). `common/sound/voices/ar.json` now uses it; tempo 0.92, pause 0.7 s and stability 0.8 stay. Asmaa is the alternate.
 
+## 2026-12-21 [claude] Voice pace, word-timed pictures, matching screen text, pronunciation
+- Awss's review of lesson 1-4 v6. Criteria v5: M1 is now a speaking rate, and M10 (screen words are voice words) and M11 (pictures on their word) are new.
+- Runner (Codex area, for review): `wordsPerSec` in the voice file sets the speed for any voice after measuring it; `common/sound/pronunciation/<language>.json` respells words before speech; the route is checked for screen words the voice does not say, rewritten once, then flagged.
+- Templates: `at()` takes a word (`L02:الإناث`), `when()` times items that share a line by their own word, and `cue()` times the story question. Slot schemas accept the word form.
+
 ## 2026-12-20 [claude] Better maths videos from Awss's first review
 - Criteria v3: new section M for maths (slow pace, calm voice, no subtitles, pronunciation, introduced examples, 2D shapes, the sign change across `=`, every step explained). Script, criteria-check and route prompts follow it.
 - Four new maths templates: `story`, `bar-model`, `balance-scale` and `move-term`. Existing templates no longer start empty, and the small text is larger.
 - Arabic voice is now Asmaa (calm, female, MSA) at 0.92 speed (0.85 was too slow for Awss) with a pause after each line. Razan stays as the alternate.
 - Runner changes (Codex area, for review): voice `settings`, `tempo` and `pauseSec`; `pauseSec` on script lines; `kit.json` subtitles switch; plain text in captions instead of `$…$`; poster taken about 3 s in instead of the first frame.
+- After the first remake: fixed a clipped story title, small text and reversed units in the templates, and lowered the loudness peak target so the encoded sound stays under -1 dBTP.
+- Maths word range is now 210–260: The Arabic Coach speaks about 15 % slower than Asmaa, and lesson 1-4 ran to 4:35 with the old range.
+- Lesson 1-4 was remade end to end with these changes. Video and page checks passed (237.8 s).
 
 ## 2026-12-19 [claude] Sky blue palette
 - Awss asked for a lighter, sky-like blue that is easier on the eye (pushed straight to main at Awss's request). Primary #0284C7, dark #0369A1, tint #E0F2FE, background #F5FAFF in `common/brand/brand.json`, `engines/pages/` (CSS, template default, samples), the maths kit table highlight, the renderer default accent and the dashboard theme (`apps/web/src/style.css`, subject palette).

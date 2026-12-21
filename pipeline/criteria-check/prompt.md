@@ -6,7 +6,7 @@ You check ONE `script.json` against `docs/VIDEO_CRITERIA.md` before any voice or
 `context.json`, the page images it lists (source of truth), `script.json`, `docs/VIDEO_CRITERIA.md` (rules and the last 20 feedback lines).
 
 ## What to check (one entry per rule)
-- **A1, A2**: sum `targetSec`; count words in `text`. A1 fails over 240 s. A2 fails if more than 20 % outside the language's word range. For maths, use M1 instead: 250–310 `tts` words in Arabic, 190–230 s, and report it under A2.
+- **A1, A2**: sum `targetSec`; count words in `text`. A1 fails over 240 s. A2 fails if more than 20 % outside the language's word range. For maths, use M1 instead: 250–290 `tts` words in Arabic, 190–230 s, and report it under A2.
 - **A3**: one idea only.
 - **B1–B4**: hook ≤ 5 s and tied to the idea; goal, explain, example, recap, check, end present and in order; `visual` changes at least every 12 s; end ≤ 4 s (maths ≤ 6 s). A short second example is allowed in maths (M5).
 - **C1**: every `explain`/`example`/`recap` line has `pages`, and the fact is really on that page image. Name the line id for each miss.
