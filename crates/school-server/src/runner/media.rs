@@ -732,9 +732,10 @@ pub(super) async fn assemble(
     let mut mix = "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[v]".to_owned();
     if logo {
         args.extend(["-f", "lavfi", "-i", CHIME]);
-        let ms = (INTRO * 1000.) as u64;
+        // One after the other: delaying the narration instead makes ffmpeg lose its timestamps.
         mix = format!(
-            "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7,adelay={ms}:all=1[n];[n][{inputs}:a]amix=inputs=2:duration=first:normalize=0[v]"
+            "[{inputs}:a]atrim=0:{INTRO},afade=t=out:st={}:d=0.4,aformat=sample_rates=48000:channel_layouts=mono[c];[1:a]loudnorm=I=-16:TP=-2.5:LRA=7,aformat=sample_rates=48000:channel_layouts=mono[n];[c][n]concat=n=2:v=0:a=1[v]",
+            INTRO - 0.4
         );
         inputs += 1;
     }
