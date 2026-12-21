@@ -1,4 +1,4 @@
-# Video Criteria (v4, 2026-12-21)
+# Video Criteria (v5, 2026-12-21)
 
 The standard every lesson video and practice file must meet. The `criteria-reviewer` agent checks each rule by its ID. When the user gives feedback, add it to the log at the bottom, turn it into a rule (new ID or edited rule), and bump the version. Never delete a rule silently: mark it `retired` with the date.
 
@@ -29,9 +29,9 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 - **E1** **2D by default** (HyperFrames): clean flat motion graphics, diagrams that build step by step, kinetic text, highlighted book figures re-drawn (never screenshots of the book).
 - **E2** **3D only when depth explains the idea**: physics theory (forces in space, fields, optics, motion paths), biology (cells, bacteria, viruses, organs), chemistry (molecules, crystal structures), earth/space science. At most 40 % of a video's length is 3D. The route must give the reason per 3D scene.
 - **E3** AI-generated video clips (when the provider is enabled) only for short real-world b-roll (≤ 6 s each, ≤ 20 % of the video), never for diagrams, text, formulas or anything that must be exact.
-- **E4** Brand: blue primary palette from `common/brand/brand.json`, one accent per subject, white or very light backgrounds for diagrams, high contrast (WCAG AA for text).
+- **E4** Brand: blue primary palette from `common/brand/brand.json`, one accent per subject, white or very light backgrounds for diagrams, high contrast (WCAG AA for text). Exception: maths text and explanations use the chalkboard (M9).
 - **E5** 1920×1080, 30 fps, safe margins 5 %. No text in the bottom 12 % except captions, where a subject has them.
-- **E6** Motion is calm and purposeful: no idle wobble, no flashing, transitions ≤ 0.6 s.
+- **E6** Motion is calm and purposeful: no idle wobble, no flashing, transitions ≤ 0.6 s. Chalk writing on the board (M9) is not a transition: it takes as long as the text needs, 0.5–1.5 s.
 
 ## M. Maths videos
 These rules apply to every maths video, on top of the others. Where they differ from A–F, these win.
@@ -45,6 +45,7 @@ These rules apply to every maths video, on top of the others. Where they differ 
 - **M10 The screen says what the voice says.** Every Arabic word on screen in a scene is a word the voice says in that scene (from its `tts`). No synonyms, no extra words, no headings the voice does not read. The runner checks this after the route; a failed check sends the route back once, then shows a warning in review. Maths is shown as the book writes it.
 - **M11 Pictures appear on their word.** When a line names several things, each picture, number or label appears when the voice says its word, not spread over the line. The route gives the word with the line id (`"at":"L02:الإناث"`); without it the template finds the item's caption in the line. Nothing appears before the voice names it.
 - **M8 Every step says what and why.** One small step per sentence, and the screen changes with it. Nothing stays still for more than about 8 s except during a thinking pause. Text is large, and no scene starts empty.
+- **M9 Maths text on the blackboard.** Equations, worked steps and explanations are written in chalk on a green blackboard in a wooden frame, as a teacher would: Arabic in Ruqaa handwriting (right to left), numbers and maths in chalk print (left to right), each line written as it is spoken with the chalk stick at the tip. Chalk colours: white for the work, yellow for the key result, pink for what changes (a moving term, its new sign), blue for labels and helpers. Shapes on the board are chalk outlines, not filled blocks. The templates with `class="board"` do this (`equation-build`, `worked-example`, `move-term`, `balance-scale`, `bar-model`, `number-line`, `table`). Picture scenes (`story`) and the common scenes (hook, goal, recap, check question, end card) stay in the light blue style.
 
 ## F. Sound
 - **F1** Narration −16 LUFS integrated, peaks ≤ −1 dBTP. Music bed ≥ 18 dB under narration, or none.
@@ -78,6 +79,7 @@ Newest first. Format: `date · item · what the user said · rule added or chang
 
 - 2026-12-21 · maths 1-4 v6 · Voice very slow again; the females picture appeared while the voice said "25 males", and the other way round; screen text does not match the voice 100 %; مزارع said "mezari"; use a blackboard for maths texts · M1 now a speaking rate (1.45 words/s) for any voice; M4 pronunciation list; M10 screen words = voice words (checked by the runner); M11 pictures on their word. Blackboard: M9 in the chalkboard change
 - 2026-12-20 · voice · Awss picked The Arabic Coach from 8 samples for Arabic narration, at the same speed and pauses · voice file changed (F3); this voice is about 15 % slower, so the M1 word range is now 210–260
+- 2026-12-20 · maths videos · Explain on a blackboard in the old style, like the AI tutorials made with Claude; use the blackboard for maths text · M9 added; E4 and E6 point to it
 - 2026-12-20 · maths voice samples · Not that slow: slower than the first sample, a bit faster than the newest one · M1 speed 0.85 → 0.92, word range 250–310
 - 2026-12-20 · maths 1-4 v1 · Speech far too fast and confusing; voice not calm and quiet; remove subtitles from maths; "solve" read "hul" instead of "hal"; a honey example mentioned before it was introduced; use 2D shapes; say that a value changes its sign when it crosses the equals sign; make the learner really understand · M1–M8 added; A2, B2, B4, D4, E5 point to them; Arabic voice changed (F3)
 - 2026-12-19 · — · Make the blue lighter, like the sky, and easier on the eye · E4 palette now sky blue (primary #0284C7, dark #0369A1, tint #E0F2FE, background #F5FAFF)

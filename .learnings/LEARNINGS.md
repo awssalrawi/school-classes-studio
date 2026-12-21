@@ -15,6 +15,12 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2026-12-20 GSAP seek skips callbacks
+- Category / Area / Status: knowledge_gap / video / resolved
+- What happened: A chalk stick driven by the timeline's `onUpdate` never moved in renders, because the renderer seeks with events suppressed.
+- What to do next time: Drive per-frame JS from a function property tweened on the timeline (`{clock(v){…}}`), which runs on every seek. In Playwright, wrap `seek()` in braces so the timeline object is not returned.
+- Promoted to: engines/hyperframes/README.md (Chalkboard theme)
+
 ## 2026-12-20 First real maths video was too fast and too abstract
 - Category / Area / Status: correction / video / promoted
 - What happened: Awss found the speech too fast, an example mentioned before it was introduced, "حل" read as "hul", and equations without shapes. Scenes and the thumbnail also started empty.

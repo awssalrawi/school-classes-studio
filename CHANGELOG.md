@@ -2,11 +2,18 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2026-12-20 [claude] Maths text on a chalkboard
+- Awss wants maths explained on an old-style blackboard (VIDEO_CRITERIA v4, M9). A shared chalkboard theme in `kits/_base`: green slate with wooden frame and chalk tray, chalk grain filter, Ruqaa handwriting for Arabic, chalk print for numbers and KaTeX, and text that is written in its reading direction with a chalk stick instead of fading in.
+- On the board: `equation-build`, `worked-example`, `move-term`, `balance-scale`, `bar-model`, `number-line`, `table`. `story` and the common scenes keep the light blue style.
+- Templates use new theme variables instead of hard-coded colours (`--surface`, `--hi-bg`, `--unk-bg`, `--unk-ink`, `--plate`, `--jump`, `--on-fill`, `--shadow`), so the blue look is unchanged.
+- Fonts vendored from Google Fonts (SIL OFL 1.1) into `crates/school-core/assets/fonts/`: Aref Ruqaa 400/700 (Arabic and Latin subsets) and Cabin Sketch 700; `build.rs` adds them to `fonts.css`.
+- Look adapted, not copied, from the chalkboard style in kevinbadi/claude-motion-faceless-skills (MIT): grain-filled strokes, dust halo, chalk stick, frame and tray. No skill installed: that pack and Chalkboard (nicglazkov, Manim) draw text letter by letter or use another stack, which breaks Arabic joining here.
+
 ## 2026-12-20 [claude] Arabic voice: The Arabic Coach
 - Awss compared 8 voices on the same maths line (3 Iraqi women, MSA, Gulf, an Iraqi man and Razan) and picked The Arabic Coach (gMB389pj77Qe5nErWNjd, female, MSA). `common/sound/voices/ar.json` now uses it; tempo 0.92, pause 0.7 s and stability 0.8 stay. Asmaa is the alternate.
 
 ## 2026-12-21 [claude] Voice pace, word-timed pictures, matching screen text, pronunciation
-- Awss's review of lesson 1-4 v6. Criteria v4: M1 is now a speaking rate, and M10 (screen words are voice words) and M11 (pictures on their word) are new.
+- Awss's review of lesson 1-4 v6. Criteria v5: M1 is now a speaking rate, and M10 (screen words are voice words) and M11 (pictures on their word) are new.
 - Runner (Codex area, for review): `wordsPerSec` in the voice file sets the speed for any voice after measuring it; `common/sound/pronunciation/<language>.json` respells words before speech; the route is checked for screen words the voice does not say, rewritten once, then flagged.
 - Templates: `at()` takes a word (`L02:الإناث`), `when()` times items that share a line by their own word, and `cue()` times the story question. Slot schemas accept the word form.
 

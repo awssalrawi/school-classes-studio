@@ -30,7 +30,24 @@ fn main() {
     }
     let inter = font("fonts/inter-latin-wght-normal.woff2");
     css.push_str(&format!(
-        "@font-face{{font-family:Inter;font-weight:100 900;src:{inter}}}"
+        "@font-face{{font-family:Inter;font-weight:100 900;src:{inter}}}\n"
+    ));
+    // Chalkboard theme (kits/_base `.board`): Ruqaa handwriting for Arabic, Cabin Sketch for numbers and Latin.
+    for weight in [400, 700] {
+        for (subset, range) in [
+            (
+                "arabic",
+                "U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC",
+            ),
+            ("latin", "U+0000-00FF,U+2000-206F"),
+        ] {
+            let src = font(&format!("fonts/aref-ruqaa-{subset}-{weight}.woff2"));
+            css.push_str(&format!("@font-face{{font-family:'Aref Ruqaa';font-weight:{weight};src:{src};unicode-range:{range};size-adjust:120%}}\n"));
+        }
+    }
+    let sketch = font("fonts/cabin-sketch-latin-700.woff2");
+    css.push_str(&format!(
+        "@font-face{{font-family:'Cabin Sketch';font-weight:100 900;src:{sketch};unicode-range:U+0000-00FF,U+2000-206F}}"
     ));
     fs::write(out.join("fonts.css"), css).unwrap();
 

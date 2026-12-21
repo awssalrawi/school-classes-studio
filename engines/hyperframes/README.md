@@ -25,7 +25,7 @@ A kit folder can also hold `kit.json`. `{"subtitles": false}` turns subtitles of
 ## Data a scene receives
 The runner (`media::build`) renders `scene.html` with MiniJinja (HTML autoescape, strict undefined) and puts the same data in `window.SCENE`:
 - `slots` (validated), `timing` (this scene's lines: `id`, `text`, `start`, `end`, `words` in absolute seconds), `start`, `duration`, `language`, `brand` (`common/brand/brand.json`).
-- `assets.fonts_css`, `assets.katex_css`, `assets.katex_js`, `assets.gsap_js`: offline fonts (IBM Plex Sans Arabic, Inter), KaTeX and GSAP, inlined so a render needs no network. Use them with `|safe`; never put slot text through `|safe`.
+- `assets.fonts_css`, `assets.katex_css`, `assets.katex_js`, `assets.gsap_js`: offline fonts (IBM Plex Sans Arabic, Inter; Aref Ruqaa and Cabin Sketch for the chalkboard), KaTeX and GSAP, inlined so a render needs no network. Use them with `|safe`; never put slot text through `|safe`.
 
 ## Rules for writing a template
 - Copy an existing `scene.html` to start. Keep the BASE markers; edit shared look only in `_base/` and run `sync_base.py`.
@@ -36,6 +36,12 @@ The runner (`media::build`) renders `scene.html` with MiniJinja (HTML autoescape
 - Keep content inside the safe box (96 px sides, nothing in the bottom 150 px: captions). Entrances ≤ 0.6 s, no idle motion (E6).
 - Arabic: the document is `dir="rtl"`; numbers, number lines and maths stay LTR (`.math`, `direction:ltr` on SVG text).
 - After adding or changing a template: run `preview.py`, render, look at the last frame and one frame per line. Add the template to the list above.
+
+## Chalkboard theme (maths text, VIDEO_CRITERIA M9)
+Put `class="board"` on `#root` and the shared base does the rest: a green slate with a wooden frame and chalk tray (drawn once on a canvas), chalk colours through the usual CSS variables (`--ink` white, `--accent` yellow, `--warn` pink, `--primary` blue), the `#chalk` SVG filter on `#stage`, Aref Ruqaa for Arabic and Cabin Sketch for numbers and Latin (also inside KaTeX). `enter()` then **writes** the element in its reading direction with a chalk stick at the tip instead of fading it in.
+- Use the theme variables, never hard-coded colours: `--surface`, `--on-fill`, `--hi-bg`, `--unk-bg`, `--unk-ink`, `--plate`, `--jump`, `--shadow`, or `colour("name")` in JS. The board sets them all.
+- Filled blocks read badly in chalk: give a board template outline styles under `#root.board …` after its own CSS.
+- Per-frame work (the stick, the write progress) runs from a function property tweened on the timeline, because a seek with events suppressed skips `onUpdate` callbacks.
 
 ## Adding a subject kit
 Create `kits/<subject>/`, map the subject in `subjects.json`, and start with 3–5 templates that cover the subject's most common visuals. A 3D template sets `"engine":"blender"` in `template.json` and uses a model from `engines/blender/kit/` (Phase 6c).
