@@ -236,17 +236,24 @@ const X = v => 80 + (v - lo) * 1540 / (hi - lo);
 const accent = getComputedStyle(document.getElementById("root")).getPropertyValue("--accent").trim();
 const axis = el("line", { x1: 40, y1: Y, x2: 1660, y2: Y, stroke: colour("ink"), "stroke-width": 5, "stroke-linecap": "round" });
 const ticks = el("g", { class: "tick" });
+/* Crowded numbers cannot be read: then only every 2nd, 5th, 10th… tick gets its number, and points show their own. */
+const room = (Math.max(String(lo).length, String(hi).length) + 1) * 34, wide = 1540 / (hi - lo);
+const every = [1, 2, 5, 10, 20, 50, 100].map(k => k * step).find(k => k * wide >= room) || 100 * step;
 for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
   el("line", { x1: X(v), y1: Y - 18, x2: X(v), y2: Y + 18, stroke: colour("ink"), "stroke-width": v === 0 ? 6 : 3 }, ticks);
+  if (every > step && v % every) continue;
   const t = el("text", { x: X(v), y: Y + 84, "text-anchor": "middle" }, ticks); t.textContent = String(v).replace("-", "−");
 }
 (SL.jumps || []).forEach((j, i) => {
-  const g = el("g", { class: "jump" }); const x1 = X(j.from), x2 = X(j.to), h = 150 + 30 * i;
+  const g = el("g", { class: "jump" }); const x1 = X(j.from), x2 = X(j.to), h = Math.max(150, Math.min(260, Math.abs(x2 - x1) * 0.35)) + 30 * i;
   const p = el("path", { d: `M${x1} ${Y - 26} Q${(x1 + x2) / 2} ${Y - 26 - h} ${x2} ${Y - 26}`, fill: "none", stroke: colour("jump"), "stroke-width": 6, "stroke-linecap": "round" }, g);
-  const len = p.getTotalLength(); p.setAttribute("stroke-dasharray", len);
+  const len = p.getTotalLength(), end = p.getPointAtLength(len), near = p.getPointAtLength(len - 30), a = Math.atan2(end.y - near.y, end.x - near.x);
+  const tip = [2.6, -2.6].map(d => `M${end.x} ${end.y} L${end.x + 34 * Math.cos(a + d)} ${end.y + 34 * Math.sin(a + d)}`).join(" ");
+  const head = el("path", { d: tip, fill: "none", stroke: colour("jump"), "stroke-width": 6, "stroke-linecap": "round" }, g); p.setAttribute("stroke-dasharray", len);
   if (j.label) { const t = el("text", { x: (x1 + x2) / 2, y: Y - 40 - h / 2 - 20, "text-anchor": "middle" }, g); t.textContent = j.label; }
   const t0 = j.at ? at(j.at, 0.1) : nth(i + 1);
   tl.fromTo(p, { attr: { "stroke-dashoffset": len } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.9, ease: "power1.inOut" }, t0);
+  tl.fromTo(head, { opacity: 0 }, { opacity: 1, duration: 0.15 }, t0 + 0.8);
   tl.fromTo(g.querySelectorAll("text"), { opacity: 0 }, { opacity: 1, duration: 0.3 }, t0 + 0.5);
 });
 SL.points.forEach((pt, i) => {

@@ -17,6 +17,7 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 - `common/brand/logo.svg`: the النور wordmark in Naskh (Noto Naskh Arabic Bold outlines, OFL), with a sun as the dot of the ن. `engines/blender/logo_intro.py` builds it as 3D brick letters that push out of a wall (Awss chose the brick style and the font).
 - Runner (Codex area, for review): the assemble stage puts the 2.4 s logo opening and its chime before scene 1, and shifts captions and poster. Blender renders the opening once and the clip is reused. A pronunciation rule written with vowels matches only that exact word.
 - `ar.json`: جِدْ is sent with a comma, because the voice sometimes added a vowel ("jiddu").
+- number-line: crowded numbers are thinned out so they stay readable, and a jump has an arrowhead.
 - move-term: the other terms make room while the moving term crosses above them, and its sign changes over the equals sign. It used to land on top of the other number.
 
 ## 2026-12-21 [claude] Spelling for مزارع and empty scene slots
