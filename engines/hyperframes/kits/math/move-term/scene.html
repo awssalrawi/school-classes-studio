@@ -247,24 +247,28 @@ function layout(nl, nr) {
 }
 const M = SL.move, fromL = M.from === "left", a = layout(SL.left.length, SL.right.length);
 const b = layout(Math.max(1, SL.left.length + (fromL ? -1 : 1)), Math.max(1, SL.right.length + (fromL ? 1 : -1)));
-const t = at(M.at, 0.25), dur = 1.4;
+/* The term lifts, the others make room while it crosses above them, then it lands in its free place. */
+const t = at(M.at, 0.25), up = 0.4, over = 0.9, down = 0.4, dur = up + over + down;
 function tile(src, x, mv) { const e = make("div", "tile" + (mv ? " mv" : ""), line); e.style.left = x + "px"; tex(make("span", "", make("div", "f", e)), src); return e; }
 [["left", "l"], ["right", "r"]].forEach(([side, k]) => {
   let j = 0;
   SL[side].forEach((src, i) => {
     const mv = M.from === side && M.index === i, e = tile(src, a[k][i], mv);
-    if (!mv) { tl.to(e, { x: b[k][j++] - a[k][i], duration: 0.6, ease: "power2.inOut" }, t + dur); return; }
+    if (!mv) { tl.to(e, { x: b[k][j++] - a[k][i], duration: over, ease: "power1.inOut" }, t + up); return; }
     const to = fromL ? b.r[b.r.length - 1] : b.l[b.l.length - 1], now = e.firstChild, then = make("div", "f", e);
     tex(make("span", "", then), M.becomes); then.style.color = WARN;
     tl.set(then, { opacity: 0 }, 0);
-    tl.to(e, { x: to - a[k][i], duration: dur, ease: "power1.inOut" }, t);
-    tl.to(e, { y: -190, duration: dur / 2, ease: "power1.out" }, t); tl.to(e, { y: 0, duration: dur / 2, ease: "power1.in" }, t + dur / 2);
-    tl.to(now, { opacity: 0, duration: 0.2 }, t + dur / 2 - 0.1); tl.to(then, { opacity: 1, duration: 0.2 }, t + dur / 2);
-    tl.to(e, { borderColor: WARN, backgroundColor: colour("hi-bg"), duration: 0.3 }, t + dur / 2);
+    const cross = t + up + over / 2; /* above the equals sign: here the sign changes */
+    e.style.zIndex = 2;
+    tl.to(e, { y: -200, duration: up, ease: "power2.out" }, t);
+    tl.to(e, { x: to - a[k][i], duration: over, ease: "power1.inOut" }, t + up);
+    tl.to(e, { y: 0, duration: down, ease: "power2.in" }, t + up + over);
+    tl.to([now], { opacity: 0, duration: 0.12, ease: "none" }, cross - 0.06); tl.to(then, { opacity: 1, duration: 0.12, ease: "none" }, cross - 0.06);
+    tl.to(e, { borderColor: WARN, backgroundColor: colour("hi-bg"), duration: 0.3 }, cross);
   });
 });
 const eq = make("div", "sign", line); eq.textContent = "="; eq.style.left = a.eq + "px";
-tl.to(eq, { x: b.eq - a.eq, duration: 0.6, ease: "power2.inOut" }, t + dur);
+tl.to(eq, { x: b.eq - a.eq, duration: over, ease: "power1.inOut" }, t + up);
 const rule = document.getElementById("rule"), plus = M.becomes.trim()[0] === "+";
 [[plus ? "−" : "+", PRI], ["→", null], [plus ? "+" : "−", WARN]].forEach(([c, bg]) => { const e = make(bg ? "b" : "span", "", rule); e.textContent = c; if (bg) e.style.background = bg; });
 tl.set(rule, { opacity: 0 }, 0); tl.to(rule, { opacity: 1, duration: 0.4 }, t + dur);

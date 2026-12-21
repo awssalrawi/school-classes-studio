@@ -1,4 +1,4 @@
-# Video Criteria (v5, 2026-12-21)
+# Video Criteria (v6, 2026-12-21)
 
 The standard every lesson video and practice file must meet. The `criteria-reviewer` agent checks each rule by its ID. When the user gives feedback, add it to the log at the bottom, turn it into a rule (new ID or edited rule), and bump the version. Never delete a rule silently: mark it `retired` with the date.
 
@@ -8,7 +8,7 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 - **A3** One video teaches **one idea** from its book pages. If the pages hold more, the curriculum plan must split them.
 
 ## B. Structure
-- **B1** Hook in the first 5 s: a question, a surprising fact, a real-life example or a short puzzle tied to the lesson. No logo or slow title first.
+- **B1** Every video opens with the النور logo (2.4 s, added by the runner, in Arabic). The hook starts right after it, within 5 s: a question, a surprising fact, a real-life example or a short puzzle tied to the lesson. No other title or greeting first.
 - **B2** Then: what you will learn (one sentence) → explanation in small steps → one worked example (maths: see M5 for a short second one) → a 2–3 line recap → one quick check question the student answers in their head.
 - **B3** A visual change at least every 8–12 s; a new beat (example, reveal, question) every 30–40 s.
 - **B4** End card (≤ 4 s): lesson title, grade and subject, "next lesson" title. Maths: ≤ 6 s, because the speech is slower.
@@ -44,6 +44,7 @@ These rules apply to every maths video, on top of the others. Where they differ 
 - **M7 The sign changes across the equals sign.** In any lesson that solves equations by adding or subtracting, say and show that a term that crosses `=` changes its sign: + becomes −, and − becomes +. First show why with the balance (the same operation on both sides), then the shortcut, next to the book's own method. This applies only to added or subtracted terms. A multiplier or divisor moves as its inverse operation and does not change sign. Awss asked for this rule, so it is allowed under C1 even where the book does not word it this way.
 - **M10 The screen says what the voice says.** Every Arabic word on screen in a scene is a word the voice says in that scene (from its `tts`). No synonyms, no extra words, no headings the voice does not read. The runner checks this after the route; a failed check sends the route back once, then shows a warning in review. Maths is shown as the book writes it.
 - **M11 Pictures appear on their word.** When a line names several things, each picture, number or label appears when the voice says its word, not spread over the line. The route gives the word with the line id (`"at":"L02:الإناث"`); without it the template finds the item's caption in the line. Nothing appears before the voice names it.
+- **M12 Remind before you use an old skill.** If a step needs a skill that the book takes as known and does not explain in this class (adding two negative numbers, for example), add one short reminder in words and in a picture right there. For −33 − 11: start at −33 on the number line, go 11 more to the left, reach −44. A balance scale never carries a negative weight: use `move-term` and `number-line` for negative numbers.
 - **M8 Every step says what and why.** One small step per sentence, and the screen changes with it. Nothing stays still for more than about 8 s except during a thinking pause. Text is large, and no scene starts empty.
 - **M9 Maths text on the blackboard.** Equations, worked steps and explanations are written in chalk on a green blackboard in a wooden frame, as a teacher would: Arabic in Ruqaa handwriting (right to left), numbers and maths in chalk print (left to right), each line written as it is spoken with the chalk stick at the tip. Chalk colours: white for the work, yellow for the key result, pink for what changes (a moving term, its new sign), blue for labels and helpers. Shapes on the board are chalk outlines, not filled blocks. The templates with `class="board"` do this (`equation-build`, `worked-example`, `move-term`, `balance-scale`, `bar-model`, `number-line`, `table`). Picture scenes (`story`) and the common scenes (hook, goal, recap, check question, end card) stay in the light blue style.
 
@@ -77,6 +78,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2026-12-21 · maths 1-4 v8 · Good. جِدْ was said "jiddu", it must be "jid"; open every video with a logo of the platform name النور in Arabic; is adding two negative numbers already taught (X + 11 = −33)?; the moving term overlapped the other number · pronunciation list; B1 logo; M12 reminder; move-term timing fixed. The book takes adding negatives as known (pp. 7, 12)
 - 2026-12-21 · maths 1-4 v6 · Voice very slow again; the females picture appeared while the voice said "25 males", and the other way round; screen text does not match the voice 100 %; مزارع said "mezari"; use a blackboard for maths texts · M1 now a speaking rate (1.45 words/s) for any voice; M4 pronunciation list; M10 screen words = voice words (checked by the runner); M11 pictures on their word. Blackboard: M9 in the chalkboard change
 - 2026-12-20 · voice · Awss picked The Arabic Coach from 8 samples for Arabic narration, at the same speed and pauses · voice file changed (F3); this voice is about 15 % slower, so the M1 word range is now 210–260
 - 2026-12-20 · maths videos · Explain on a blackboard in the old style, like the AI tutorials made with Claude; use the blackboard for maths text · M9 added; E4 and E6 point to it

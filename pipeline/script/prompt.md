@@ -25,7 +25,7 @@ You write the narration script for ONE lesson video. The video is built from rea
 - `pages`: the book page(s) this line comes from (C1). `end` lines may use `[]`.
 
 ## Shape (B1–B4)
-1. `hook` (≤ 5 s): a question, puzzle or real-life case tied to *this* idea. No greeting first, no logo.
+1. `hook` (≤ 5 s): a question, puzzle or real-life case tied to *this* idea. No greeting first. The runner adds the النور logo before it, so do not write a line for it.
 2. `goal`: "In this lesson you will…" in one sentence.
 3. `explain`: small steps, from what the previous items taught to the new idea. One idea per line.
 4. `example`: the book's own example first, step by step. Add one more of the same type only if time allows.
@@ -40,6 +40,7 @@ A new beat every 30–40 s; a new `visual` at least every 8–12 s (B3).
 - Say the sign rule in plain words and for both directions: a positive term becomes negative, a negative term becomes positive. Never apply it to a multiplier or divisor; use the inverse operation there (M7).
 - Every example starts with a line that introduces its story. Read your script from the top and make sure that each thing you name was introduced earlier (M5).
 - One small step per line, each saying what we do and why (M8). Plan at least 3 scenes with shapes (M6).
+- If a step needs an older skill that the book does not explain in this class, such as adding two negative numbers, add one short reminder line at that step (M12). For −33 − 11: "نبدأ من سالب ثلاثة وثلاثين على خطّ الأعداد، ونتحرّك أحد عشر إلى اليسار، فنصل إلى سالب أربعة وأربعين."
 - Write the screen words into the speech: anything that will be on screen (labels, captions, group names, units) must be said with the same word in that line (M10). Say "القطيع" if the card says القطيع.
 - Full tashkeel in `tts` on maths terms and on any word with two readings. Write حَلّ, never bare حل; use "جِدْ قيمةَ" for the command "solve" (M4).
 - `end` may take up to 6 s.

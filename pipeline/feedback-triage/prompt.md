@@ -8,6 +8,7 @@ Awss reviewed a version and asked for changes. Turn the notes into the smallest 
 - `docs/VIDEO_CRITERIA.md`.
 
 ## Map each note
+- Videos made under criteria v6 or later open with the 2.4 s logo, and `voice-timing.json` does not count it: subtract 2.4 from `atSec` first. A time under 2.4 is about the logo.
 - `atSec` → find the line in `voice-timing.json` whose start ≤ atSec < end, then the scene in `route.json` that holds that line. Name both ids.
 - `section` → the page block with that id.
 - General notes → decide from the words what they touch.
