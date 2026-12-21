@@ -12,6 +12,12 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 ## 2026-12-20 [claude] Arabic voice: The Arabic Coach
 - Awss compared 8 voices on the same maths line (3 Iraqi women, MSA, Gulf, an Iraqi man and Razan) and picked The Arabic Coach (gMB389pj77Qe5nErWNjd, female, MSA). `common/sound/voices/ar.json` now uses it; tempo 0.92, pause 0.7 s and stability 0.8 stay. Asmaa is the alternate.
 
+## 2026-12-21 [claude] Spelling for مزارع and empty scene slots
+- `common/sound/pronunciation/ar.json`: مزارع is said as مُوزارِع (sample 3; Awss still to confirm by ear).
+- Runner (Codex area, for review): optional slots written as `null` are dropped from the route, so the route stage no longer fails on them. The route prompt asks to leave them out.
+- Blackboard: a step made of a formula and a note is written part by part, so formulas always run left to right (they were written backwards in Arabic scenes).
+- Templates: equation-build fits four steps on the board and puts single symbols (= + - ?) side by side, large; bar-model's total can be a value with its unit (`36 kg`) and no label; the end card says الدرس التالي like the voice.
+
 ## 2026-12-21 [claude] Voice pace, word-timed pictures, matching screen text, pronunciation
 - Awss's review of lesson 1-4 v6. Criteria v5: M1 is now a speaking rate, and M10 (screen words are voice words) and M11 (pictures on their word) are new.
 - Runner (Codex area, for review): `wordsPerSec` in the voice file sets the speed for any voice after measuring it; `common/sound/pronunciation/<language>.json` respells words before speech; the route is checked for screen words the voice does not say, rewritten once, then flagged.

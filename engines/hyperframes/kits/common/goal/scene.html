@@ -137,6 +137,13 @@ const ROOT = document.getElementById("root"), BOARD = ROOT.classList.contains("b
    chalk stick at the tip. Length follows the text, 0.5 to 1.5 s. Anything due in the first 0.4 s is there on frame 0. */
 function chalkWrite(el, t) {
   if (t < 0.4) { tl.set(el, { opacity: 1, y: 0 }, 0); return; }
+  /* A step made of a formula and a note is written part by part, so the formula still runs left to right. */
+  const kids = [...el.children], own = [...el.childNodes].some(x => x.nodeType === 3 && x.data.trim());
+  if (!own && kids.some(x => x.classList.contains("math")) && getComputedStyle(el).borderTopStyle === "none") {
+    tl.set(el, { opacity: 1, y: 0 }, 0);
+    kids.forEach(x => { chalkWrite(x, t); const w = WRITES[WRITES.length - 1]; if (w && w.el === x) t += w.dur; });
+    return;
+  }
   const n = (el.textContent || "").trim().length;
   const dur = Math.max(0.3, Math.min(1.5, 0.35 + 0.045 * n, D - t - 0.2));
   tl.set(el, { opacity: 1, y: 0 }, 0); el.style.clipPath = "inset(0 100% 0 0)";
