@@ -1,5 +1,5 @@
 /* Shared look for every kit scene. Edit here, then run: python3 engines/hyperframes/kits/sync_base.py */
-:root{--primary:{{ brand.colors.primary }};--primary-dark:{{ brand.colors.primaryDark }};--tint:{{ brand.colors.primaryTint }};--ink:{{ brand.colors.ink }};--muted:{{ brand.colors.muted }};--line:{{ brand.colors.line }};--bg:{{ brand.colors.background }};--ok:{{ brand.colors.success }};--warn:{{ brand.colors.warning }};--radius:{{ brand.radius }}px}
+:root{--primary:{{ brand.colors.primary }};--primary-dark:{{ brand.colors.primaryDark }};--tint:{{ brand.colors.primaryTint }};--ink:{{ brand.colors.ink }};--muted:{{ brand.colors.muted }};--line:{{ brand.colors.line }};--bg:{{ brand.colors.background }};--ok:{{ brand.colors.success }};--warn:{{ brand.colors.warning }};--radius:{{ brand.radius }}px;--surface:#fff;--on-fill:#fff;--hi-bg:#FFFBEB;--unk-bg:#FEF3C7;--unk-ink:#92400E;--plate:#7DD3FC;--jump:#D97706;--shadow:0 10px 30px rgba(15,23,42,.06)}
 html,body{margin:0;background:var(--bg)}
 #root{position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic','Inter',sans-serif;-webkit-font-smoothing:antialiased}
 #stage{position:absolute;inset:0}
@@ -10,7 +10,7 @@ html,body{margin:0;background:var(--bg)}
 .big{font-size:104px;font-weight:700;line-height:1.2}
 .text{font-size:56px;font-weight:500;line-height:1.5}
 .small{font-size:40px;color:var(--muted);line-height:1.4}
-.card{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:40px 56px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:40px 56px;box-shadow:var(--shadow)}
 .chip{display:inline-block;background:var(--tint);color:var(--primary-dark);border-radius:999px;padding:10px 32px;font-size:40px;font-weight:600}
 .hl{color:var(--accent,var(--primary))}
 .ok{color:var(--ok)}
@@ -18,3 +18,17 @@ html,body{margin:0;background:var(--bg)}
 .math{direction:ltr;unicode-bidi:isolate;display:inline-block}
 .center{text-align:center;align-items:center}
 .row{display:flex;gap:32px;align-items:center}
+
+/* Chalkboard theme (VIDEO_CRITERIA E7): add class "board" to #root. Maths text and explanations only.
+   Slate + wood frame are drawn by base.js; strokes and text get the #chalk filter; text is written, not faded in. */
+#root.board{--bg:#2f4a3b;--ink:#f1f0e6;--muted:#c8d2c9;--line:rgba(241,240,230,.6);--primary:#8fc6ee;--primary-dark:#bfe0f7;--tint:rgba(241,240,230,.07);--accent:#f2d65c;--warn:#f08fb0;--ok:#a7dc8a;--surface:transparent;--on-fill:#f1f0e6;--hi-bg:rgba(242,214,92,.12);--unk-bg:transparent;--unk-ink:#f2d65c;--plate:#f1f0e6;--jump:#f08fb0;--shadow:none;font-family:'Cabin Sketch','Aref Ruqaa',serif;font-weight:700}
+#root.board #stage{filter:url(#chalk)}
+#root.board .bar{display:none}
+#root.board .label,#root.board .text,#root.board .title,#root.board .big{font-weight:700}
+#root.board .card{border-width:4px}
+#root.board .chip{background:transparent;border:4px solid var(--primary);color:var(--primary)}
+#root.board .katex,#root.board .katex .mathnormal,#root.board .katex .mord,#root.board .katex .mbin,#root.board .katex .mrel,#root.board .katex .mopen,#root.board .katex .mclose{font-family:'Cabin Sketch','Aref Ruqaa',KaTeX_Main,serif;font-style:normal;font-weight:700}
+#root.board .katex .frac-line{border-bottom-width:.07em}
+#root.board svg text{font-family:'Cabin Sketch','Aref Ruqaa',serif!important;font-weight:700!important}
+#board{position:absolute;inset:0}
+#chalk-stick{position:absolute;left:0;top:0;width:120px;height:20px;transform-origin:0 50%;opacity:0;z-index:5;background:linear-gradient(#fffef6,#e9e6d6 55%,#cfcbb8);clip-path:polygon(0 25%,100% 0,100% 100%,0 75%)}
