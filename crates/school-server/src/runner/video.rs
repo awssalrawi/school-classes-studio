@@ -102,9 +102,23 @@ fn model(scene: &RouteScene) -> Result<&str> {
     slug(name.rsplit('/').next().unwrap_or_default())
 }
 
+/// An optional slot left empty is sometimes written as null; the schemas expect it to be absent.
+fn drop_nulls(v: &mut Value) {
+    match v {
+        Value::Object(o) => {
+            o.retain(|_, x| !x.is_null());
+            o.values_mut().for_each(drop_nulls);
+        }
+        Value::Array(a) => a.iter_mut().for_each(drop_nulls),
+        _ => {}
+    }
+}
 // Resolve kit metadata once and persist the engine with the versioned route.
 fn resolve_engines(root: &Path, group: &str, data: &mut Value, ai: bool) -> Result<()> {
     for scene in data["scenes"].as_array_mut().context("Missing scenes")? {
+        if let Some(slots) = scene.get_mut("slots") {
+            drop_nulls(slots);
+        }
         let id = scene["templateId"].as_str().context("Missing template")?;
         let mut declared = None;
         if id != "custom"
@@ -849,6 +863,12 @@ mod tests {
         assert!(verify(&data, "physics").is_err());
         data["scenes"][0]["slots"]["prompt"] = json!("A stream");
         assert!(verify(&data, "physics").unwrap());
+    }
+    #[test]
+    fn empty_optional_slots_are_dropped() {
+        let mut slots = json!({"ask":null,"groups":[{"at":"L01","value":null}]});
+        drop_nulls(&mut slots);
+        assert_eq!(slots, json!({"groups":[{"at":"L01"}]}));
     }
     #[test]
     fn screen_words_must_be_said_in_the_scene() {

@@ -27,6 +27,17 @@ Entry format:
 - What to do next time: Teach less and slowly, introduce each example with pictures, write full tashkeel on words with two readings, and look at the first frame of every scene.
 - Promoted to: VIDEO_CRITERIA M1–M8, script, criteria-check and route prompts
 
+## 2026-12-21 The voice changes from take to take
+- Category / Area / Status: insight / voice / promoted
+- What happened: "جِدْ قيمةَ" came out right in one take and as "jiddu" in another. One good sample proved nothing.
+- What to do next time: Make 5 takes of a suspect word and look at the spectrogram for the extra vowel before choosing a spelling.
+- Promoted to: `common/sound/pronunciation/ar.json`
+
+## 2026-12-21 Check the chalk mid-stroke, not only the finished board
+- Category / Area / Status: insight / video / open
+- What happened: Contact sheets showed finished lines, so an equation being written right to left was missed until frames 1 s into each scene were checked.
+- What to do next time: Look at a frame about 1 s after each scene and each step starts.
+
 ## 2026-12-21 Spread timing shows the wrong picture
 - Category / Area / Status: correction / video / promoted
 - What happened: Two groups revealed in one line were spread over it, so the females card appeared while the voice said "25 males".

@@ -17,7 +17,6 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "label",
         "value"
       ],
       "properties": {
@@ -25,7 +24,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 30,
-          "description": "what the whole is"
+          "description": "what the whole is, optional. A unit goes in value: 36 kg"
         },
         "value": {
           "type": "string",

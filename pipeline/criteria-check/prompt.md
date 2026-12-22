@@ -14,7 +14,7 @@ You check ONE `script.json` against `docs/VIDEO_CRITERIA.md` before any voice or
 - **C3**: list anything in the book that looks wrong or unclear (do not mark it as the script's fault).
 - **C4**: nothing from later lessons.
 - **D1–D4**: language and tone; every number/symbol in `tts` is in words; `onScreenText` ≤ 6 words.
-- **M1–M8** (maths only, one entry each; skip M2 and M3 here, they are voice and player settings). M4: list each `tts` word that needs tashkeel and lacks it. M5: name any line that refers to something not introduced earlier. M6: count the `visual`s that use shapes. M7: if the lesson solves equations by adding or subtracting, the sign change must be said and shown for both directions, after the reason. M7 is allowed even if the book words it differently, so do not fail C1 for it.
+- **M1–M8** (maths only, one entry each; skip M2 and M3 here, they are voice and player settings). M4: list each `tts` word that needs tashkeel and lacks it. M5: name any line that refers to something not introduced earlier. M6: count the `visual`s that use shapes. M7: if the lesson solves equations by adding or subtracting, the sign change must be said and shown for both directions, after the reason. M7 is allowed even if the book words it differently, so do not fail C1 for it. M12: if a step uses an older skill that the book does not explain in this class (adding two negative numbers), a short reminder line must be there. Such a reminder is allowed, so do not fail C1 or A3 for it.
 - Any rule added from the feedback log that applies to scripts.
 
 ## Output

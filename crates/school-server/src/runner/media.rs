@@ -6,6 +6,7 @@ use school_core::video::VideoScript;
 use serde_json::{Value, json};
 use std::{
     fs,
+    hash::Hasher,
     path::{Path, PathBuf},
     process::Output,
 };
@@ -108,8 +109,10 @@ pub(super) fn plain(word: &str) -> String {
         .collect()
 }
 /// Spellings from `common/sound/pronunciation/<language>.json` that make the voice say a word right (M4).
-/// A rule matches the plain word, also after the prefixes و ف ب ل ك and ال.
+/// A rule matches the plain word, also after the prefixes و ف ب ل ك and ال. A rule written with vowels
+/// matches only that exact word, so "جِدْ" (find) leaves "وَجَدَ" and "جَدّ" alone.
 fn pronounce(tts: &str, rules: &[(String, String)]) -> String {
+    let voweled = |w: &str| w.chars().any(|c| ('\u{064B}'..='\u{0652}').contains(&c));
     tts.split(' ')
         .map(|token| {
             let core = token.trim_matches(|c: char| {
@@ -117,6 +120,12 @@ fn pronounce(tts: &str, rules: &[(String, String)]) -> String {
             });
             let bare = plain(core);
             for (word, say) in rules {
+                if voweled(word) {
+                    if core == word {
+                        return token.replacen(core, say, 1);
+                    }
+                    continue;
+                }
                 if let Some(prefix) = bare.strip_suffix(word.as_str())
                     && [
                         "", "و", "ف", "ب", "ل", "ك", "ال", "وال", "فال", "بال", "كال", "لل", "ولل",
@@ -157,7 +166,12 @@ fn pronunciation(project: &Path, language: &str) -> Result<Vec<(String, String)>
         .context("Pronunciation file needs words")?
         .iter()
         .map(|w| {
-            let word = plain(w["word"].as_str().context("Missing word")?);
+            let word = w["word"].as_str().context("Missing word")?.trim();
+            let word = if word.chars().any(|c| ('\u{064B}'..='\u{0652}').contains(&c)) {
+                word.to_owned()
+            } else {
+                plain(word)
+            };
             let say = w["say"].as_str().context("Missing say")?.trim().to_owned();
             ensure!(
                 !word.is_empty() && !say.is_empty() && !say.contains(char::is_whitespace),
@@ -561,7 +575,7 @@ pub(super) fn subtitles(project: &Path, group: &str) -> Result<bool> {
     Ok(kit["subtitles"] != false)
 }
 /// Captions are plain text, so drop the `$` that marks maths in the script.
-fn captions(timing: &Value) -> Result<String> {
+fn captions(timing: &Value, offset: f64) -> Result<String> {
     let mut out = String::from("WEBVTT\n\n");
     for l in timing["lines"].as_array().context("Missing lines")? {
         let w = l["words"].as_array().context("Missing words")?;
@@ -580,9 +594,108 @@ fn captions(timing: &Value) -> Result<String> {
             .replace('<', "&lt;")
             .replace('>', "&gt;");
         ensure!(end > start, "Invalid cue");
-        out += &format!("{} --> {}\n{text}\n\n", stamp(start), stamp(end));
+        out += &format!(
+            "{} --> {}\n{text}\n\n",
+            stamp(start + offset),
+            stamp(end + offset)
+        );
     }
     Ok(out)
+}
+const INTRO: f64 = 2.4;
+/// Three soft bell notes that rise as the logo lights up.
+const CHIME: &str = "aevalsrc='0.10*(gte(t,0.15)*sin(2*PI*392*(t-0.15))*exp(-2.4*(t-0.15))*min(1,(t-0.15)*60)+gte(t,0.7)*sin(2*PI*523.25*(t-0.7))*exp(-2.4*(t-0.7))*min(1,(t-0.7)*60)+gte(t,1.25)*sin(2*PI*659.25*(t-1.25))*exp(-2*(t-1.25))*min(1,(t-1.25)*60))':s=48000:d=4";
+/// The platform logo that opens every video (B1). Blender renders it once; the clip in `data/work/brand`
+/// is reused until the logo, the colours or the scene change. Skipped when the project has no logo.
+async fn intro(project: &Path, root: &Path, log: &mut Transcript) -> Result<bool> {
+    let sources = [
+        "engines/blender/logo_intro.py",
+        "common/brand/logo.svg",
+        "common/brand/brand.json",
+    ];
+    if sources.iter().any(|f| !project.join(f).is_file()) {
+        return Ok(false);
+    }
+    let mut hash = std::hash::DefaultHasher::new();
+    for file in sources {
+        hash.write(&fs::read(project.join(file))?);
+    }
+    let cache = project.join("data/work/brand");
+    let clip = cache.join(format!("logo-intro-{:016x}.mp4", hash.finish()));
+    fs::create_dir_all(root.join("renders"))?;
+    if !clip.is_file() {
+        fs::create_dir_all(&cache)?;
+        let count = (INTRO * 30.).round() as u64;
+        let n = count.to_string();
+        let frames_dir = root.join("intro-frames");
+        fs::create_dir_all(&frames_dir)?;
+        let frames_dir = frames_dir.canonicalize()?;
+        let bin = std::env::var("BLENDER_BIN").unwrap_or_else(|_| "blender".into());
+        let [scene, logo, brand] = sources;
+        run(
+            project,
+            &bin,
+            &[
+                "-b",
+                "--factory-startup",
+                "-P",
+                scene,
+                "--",
+                logo,
+                brand,
+                frames_dir.to_str().context("Invalid path")?,
+                &n,
+            ],
+            log,
+        )
+        .await?;
+        // Blender may return zero even on a Python exception.
+        ensure!(
+            frames_dir.join(format!("frame-{count:04}.png")).is_file(),
+            "Blender did not finish the logo opening"
+        );
+        // Same encoding as the HyperFrames scenes, because the clips are joined without encoding again.
+        ff(
+            root,
+            &[
+                "-framerate",
+                "30",
+                "-i",
+                "intro-frames/frame-%04d.png",
+                "-vf",
+                "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                "-c:v",
+                "libx264",
+                "-profile:v",
+                "high",
+                "-level",
+                "4.0",
+                "-bf",
+                "0",
+                "-crf",
+                "16",
+                "-color_range",
+                "tv",
+                "-colorspace",
+                "bt709",
+                "-color_trc",
+                "bt709",
+                "-color_primaries",
+                "bt709",
+                "-video_track_timescale",
+                "15360",
+                "renders/intro.mp4",
+            ],
+            log,
+        )
+        .await?;
+        fs::remove_dir_all(frames_dir)?;
+        let part = clip.with_extension("part");
+        fs::copy(root.join("renders/intro.mp4"), &part)?;
+        fs::rename(part, &clip)?;
+    }
+    fs::copy(clip, root.join("renders/intro.mp4"))?;
+    Ok(true)
 }
 pub(super) async fn assemble(
     project: &Path,
@@ -591,13 +704,17 @@ pub(super) async fn assemble(
     subtitles: bool,
     log: &mut Transcript,
 ) -> Result<()> {
-    let list: String = (1..=count)
-        .map(|i| format!("file 'renders/scene-{i:02}.mp4'\n"))
+    let logo = intro(project, root, log).await?;
+    let offset = if logo { INTRO } else { 0. };
+    let list: String = logo
+        .then(|| "file 'renders/intro.mp4'\n".to_owned())
+        .into_iter()
+        .chain((1..=count).map(|i| format!("file 'renders/scene-{i:02}.mp4'\n")))
         .collect();
     fs::write(root.join("video.txt"), list)?;
     let timing: Value = serde_json::from_slice(&fs::read(root.join("voice/timing.json"))?)?;
     let cues = if subtitles {
-        captions(&timing)?
+        captions(&timing, offset)?
     } else {
         "WEBVTT\n\nNOTE No subtitles for this subject\n".into()
     };
@@ -611,20 +728,33 @@ pub(super) async fn assemble(
         "voice/narration.wav",
     ];
     let music = project.join("common/sound/music/bed.mp3");
-    let mix = if music.is_file() {
+    let mut inputs = 2;
+    let mut mix = "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[v]".to_owned();
+    if logo {
+        args.extend(["-f", "lavfi", "-i", CHIME]);
+        // One after the other: delaying the narration instead makes ffmpeg lose its timestamps.
+        mix = format!(
+            "[{inputs}:a]atrim=0:{INTRO},afade=t=out:st={}:d=0.4,aformat=sample_rates=48000:channel_layouts=mono[c];[1:a]loudnorm=I=-16:TP=-2.5:LRA=7,aformat=sample_rates=48000:channel_layouts=mono[n];[c][n]concat=n=2:v=0:a=1[v]",
+            INTRO - 0.4
+        );
+        inputs += 1;
+    }
+    if music.is_file() {
         args.extend([
             "-stream_loop",
             "-1",
             "-i",
             music.to_str().context("Invalid music path")?,
         ]);
-        "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[v];[2:a]volume=-36dB[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.75:level=false[a]"
+        mix += &format!(
+            ";[{inputs}:a]volume=-36dB[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.75:level=false[a]"
+        );
     } else {
-        "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[a]"
-    };
+        mix += ";[v]anull[a]";
+    }
     args.extend([
         "-filter_complex",
-        mix,
+        &mix,
         "-map",
         "0:v:0",
         "-map",
@@ -641,7 +771,8 @@ pub(super) async fn assemble(
     ]);
     ff(root, &args, log).await?;
     // The first frame is still animating in. Use a settled one from the hook.
-    let poster = (duration(&probe(root, "video.mp4", log).await?)? / 4.).min(3.);
+    let poster =
+        offset + ((duration(&probe(root, "video.mp4", log).await?)? - offset) / 4.).min(3.);
     ff(
         root,
         &[
@@ -746,7 +877,7 @@ mod tests {
         let aligned=words(&json!({"characters":["أ","ب"," ","C"],"character_start_times_seconds":[0.0,0.1,0.2,0.3],"character_end_times_seconds":[0.1,0.2,0.3,0.4]}),60.,1.).unwrap();
         assert_eq!(aligned[0]["text"], "أب");
         assert_eq!(aligned[1]["start"], 60.3);
-        let text = captions(&json!({"lines":[{"words":aligned,"text":"أب <C>"}]})).unwrap();
+        let text = captions(&json!({"lines":[{"words":aligned,"text":"أب <C>"}]}), 0.).unwrap();
         assert!(text.contains("00:01:00.000 --> 00:01:00.400\nأب &lt;C&gt;"));
         assert!(words(&json!({"characters":["a"]}), 0., 1.).is_err());
     }
@@ -783,12 +914,17 @@ mod tests {
             pronounce("جَمَعَ مُزارِعٌ، والمُزارِعُ فرِح", &rules),
             "جَمَعَ مُوزارِع، والمُوزارِع فرِح"
         );
+        let find = [("جِدْ".to_owned(), "جِدْ،".to_owned())];
+        assert_eq!(
+            pronounce("جِدْ قيمةَ إكس. وَجَدَ جَدّي", &find),
+            "جِدْ، قيمةَ إكس. وَجَدَ جَدّي"
+        );
         assert_eq!(pronounce("زارع", &rules), "زارع");
     }
     #[test]
     fn captions_are_plain_text_and_a_kit_can_turn_them_off() {
         let line = json!({"lines":[{"text":"$X + 25 = 128$","words":[{"start":0,"end":1}]}]});
-        assert!(captions(&line).unwrap().contains("\nX + 25 = 128\n"));
+        assert!(captions(&line, 0.).unwrap().contains("\nX + 25 = 128\n"));
         let dir = tempfile::tempdir().unwrap();
         let kit = dir.path().join("engines/hyperframes/kits/math");
         fs::create_dir_all(&kit).unwrap();

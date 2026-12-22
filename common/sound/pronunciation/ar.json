@@ -1,4 +1,14 @@
 {
-  "note": "Words the voice says wrong. word: the word without vowels; say: the spelling (or \"/ipa/\") that the voice reads right. Add a word the same day a reviewer hears it wrong (M4). Applies after the prefixes و ف ب ل ك and ال.",
-  "words": []
+  "note": "Words the voice says wrong. word: the word without vowels; say: the spelling (or \"/ipa/\") that the voice reads right. Add a word the same day a reviewer hears it wrong (M4). Applies after the prefixes و ف ب ل ك and ال. A word written with vowels matches only that exact word.",
+  "words": [
+    {
+      "word": "مزارع",
+      "say": "مُوزارِع"
+    },
+    {
+      "word": "جِدْ",
+      "say": "جِدْ،",
+      "why": "Without the comma the voice sometimes adds a vowel (jiddu): 2 of 5 takes. With it, 0 of 5."
+    }
+  ]
 }
