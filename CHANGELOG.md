@@ -4,6 +4,8 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 
 ## 2027-01-01 [claude] Script lines always name a page
 - The first run of item 2 (mental maths, p. 8) failed twice at the script stage with "Unassigned page": `pipeline/script/prompt.md` allowed `[]` on `end` lines, but the runner requires a page on every line. The prompt now asks for the item's own page there.
+- First build of item 2 drew chicks as cardboard boxes and showed the properties with letters the book does not use, one of them wrongly (a bar `a = b + c` beside `a × (b + c)`). Route prompt: general rules use the numbers of a book example, and a bar's whole is the sum of its parts.
+- `story`: new `chick` icon, up to 20 icons so small groups show their exact number, captions wrap. `bar-model`: part labels are larger and optional, and the total can appear on its word (`total.at`).
 
 ## 2026-12-20 [claude] Maths text on a chalkboard
 - Awss wants maths explained on an old-style blackboard (VIDEO_CRITERIA v4, M9). A shared chalkboard theme in `kits/_base`: green slate with wooden frame and chalk tray, chalk grain filter, Ruqaa handwriting for Arabic, chalk print for numbers and KaTeX, and text that is written in its reading direction with a chalk stick instead of fading in.

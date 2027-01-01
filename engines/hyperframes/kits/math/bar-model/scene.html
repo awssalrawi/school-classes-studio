@@ -51,7 +51,7 @@ html,body{margin:0;background:var(--bg)}
 .parts{display:flex;gap:16px}
 .p{height:230px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--tint);color:var(--primary-dark);min-width:0;box-sizing:border-box}
 .p.unknown{background:var(--unk-bg);color:var(--unk-ink);border:5px dashed var(--warn)}
-.cap{font-size:46px;font-weight:600;white-space:nowrap}
+.cap{font-size:60px;font-weight:600;white-space:nowrap}
 .vals{position:relative;height:100px;width:100%}
 .vals>div{position:absolute;inset:0;text-align:center;font-size:84px;font-weight:700;line-height:100px}
 .eqs{display:flex;flex-direction:column;gap:12px;align-items:center;direction:ltr;font-size:96px}
@@ -238,11 +238,12 @@ if (BOARD) chalkSetup();
 /* BASE-JS:END */
 if (SL.label) rich(document.getElementById("label"), SL.label); else document.getElementById("label").remove();
 const tot = document.getElementById("tot"), one = make("span", "", tot), two = make("span", "", tot);
-one.dir = "auto"; two.dir = "auto"; if (SL.total.label) rich(one, SL.total.label); else one.remove(); rich(two, SL.total.value);
+one.dir = "auto"; two.dir = "auto"; two.style.display = "inline-block"; if (SL.total.label) rich(one, SL.total.label); else one.remove(); rich(two, SL.total.value);
+if (SL.total.at) enter(two, at(SL.total.at, 0.1));
 const parts = document.getElementById("parts"), times = when(SL.parts);
 SL.parts.forEach((p, i) => {
   const e = make("div", "p" + (p.unknown ? " unknown" : ""), parts); e.style.flex = (p.weight || 1) + " 1 0";
-  const c = make("div", "cap", e); c.dir = "auto"; rich(c, p.label);
+  if (p.label) { const c = make("div", "cap", e); c.dir = "auto"; rich(c, p.label); }
   const v = make("div", "vals", e), now = rich(make("div", "", v), p.value);
   enter(e, SL.parts[i].at ? times[i] : 0);
   if (p.reveal) { const then = rich(make("div", "", v), p.reveal), t = at(p.revealAt, 0.3, D * 0.7); tl.set(then, { opacity: 0 }, 0); tl.to(now, { opacity: 0, duration: 0.3 }, t); tl.to(then, { opacity: 1, duration: 0.3 }, t + 0.2); }
