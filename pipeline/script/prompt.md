@@ -22,7 +22,7 @@ You write the narration script for ONE lesson video. The video is built from rea
 - `visual`: one short English sentence saying what the screen should show, in template terms: "equation builds term by term: 2×2×2 = 2^3", "number line −5 to 5, point at −3", "key term card: القوة", "labelled diagram of a cell, highlight nucleus". This is what the route stage uses to pick a template, so be concrete (numbers, labels, what highlights).
   Maths visuals you can ask for: "story: 128 goats, 25 males, females unknown", "balance scale X+25 | 128, take 25 from both sides", "term +25 crosses = and becomes −25", "bar model: whole 128, parts X and 25", equation, number line, table, worked example.
 - `onScreenText`: ≤ 6 words that must stay on screen (D4), or `null`.
-- `pages`: the book page(s) this line comes from (C1). `end` lines may use `[]`.
+- `pages`: the book page(s) this line comes from (C1). Never empty: the runner rejects the script. For a `check` or `end` line that no page states, use the item's own page(s).
 
 ## Shape (B1–B4)
 1. `hook` (≤ 5 s): a question, puzzle or real-life case tied to *this* idea. No greeting first. The runner adds the النور logo before it, so do not write a line for it.

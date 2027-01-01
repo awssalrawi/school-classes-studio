@@ -15,6 +15,12 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2027-01-01 Script rejected for an end card with no page
+- Category / Area / Status: correction / video / promoted
+- What happened: The script prompt allowed `pages: []` on the end card, the runner's check did not, so both attempts at item 2 failed.
+- What to do next time: When a prompt describes a file the runner checks, compare it with the check in `runner/video.rs`, not only with the JSON schema.
+- Promoted to: `pipeline/script/prompt.md` (`pages`)
+
 ## 2026-12-18 Headless curriculum planner returned no files
 - Category / Area / Status: knowledge_gap / backend / resolved
 - What happened: The CLI exited successfully with Write permissions alone but neither output file appeared. The planner succeeded with Edit and Write rules scoped to the two output paths.
