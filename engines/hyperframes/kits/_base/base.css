@@ -24,7 +24,7 @@ html,body{margin:0;background:var(--bg)}
 #root.board{--bg:#2f4a3b;--ink:#fbfaf2;--muted:#dfe6e0;--line:rgba(251,250,242,.95);--primary:#8fc6ee;--primary-dark:#bfe0f7;--tint:rgba(241,240,230,.07);--accent:#f2d65c;--warn:#f08fb0;--ok:#a7dc8a;--surface:transparent;--on-fill:#fbfaf2;--hi-bg:rgba(242,214,92,.12);--unk-bg:transparent;--unk-ink:#f2d65c;--plate:#fbfaf2;--jump:#f08fb0;--shadow:none;font-family:'Cabin Sketch','Aref Ruqaa',serif;font-weight:700}
 #root.board #stage{filter:url(#chalk)}
 /* The chalk font draws digits with hollow hatching; a stroke in the same colour fills it, so they read as solid chalk. */
-#root.board #stage *{-webkit-text-stroke:.035em currentColor}
+#root.board #stage *{-webkit-text-stroke:.016em currentColor}
 #root.board .bar{display:none}
 #root.board .label,#root.board .text,#root.board .title,#root.board .big{font-weight:700}
 #root.board .card{border-width:4px}

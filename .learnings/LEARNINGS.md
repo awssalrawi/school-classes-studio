@@ -15,6 +15,12 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2027-01-02 A miscount cut good teaching
+- Category / Area / Status: correction / video / promoted
+- What happened: The checker said 309 words, the script had 281. The automatic fix then removed three reasons, and the next checks passed because they only looked at the new script.
+- What to do next time: Count in code, never in a prompt. Compare every remake with the last version, line by line, before handing it over.
+- Promoted to: VIDEO_CRITERIA R5, M8; `script_facts` in the runner
+
 ## 2027-01-02 Warnings listed that nobody could fix
 - Category / Area / Status: correction / video / promoted
 - What happened: QA sent faults back once, to a stage that could not fix them (words built into a template, a next lesson title nobody was given), and reported things it could not see. Awss got the list.

@@ -33,6 +33,11 @@
           "type": "string",
           "pattern": "^L[0-9]+[a-z]?(:[^\\s:]+)?$",
           "description": "when the number appears, if the voice says it after the scene starts: L13:ثلاثين"
+        },
+        "labelAt": {
+          "type": "string",
+          "pattern": "^L[0-9]+[a-z]?(:[^\\s:]+)?$",
+          "description": "when the label appears beside the number, if its words come later: L13:عدد"
         }
       },
       "minProperties": 1

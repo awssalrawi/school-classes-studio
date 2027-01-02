@@ -1,4 +1,4 @@
-# Video Criteria (v7, 2027-01-02)
+# Video Criteria (v8, 2027-01-02)
 
 The standard every lesson video and practice file must meet. The `criteria-reviewer` agent checks each rule by its ID. When the user gives feedback, add it to the log at the bottom, turn it into a rule (new ID or edited rule), and bump the version. Never delete a rule silently: mark it `retired` with the date.
 
@@ -35,17 +35,17 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 
 ## M. Maths videos
 These rules apply to every maths video, on top of the others. Where they differ from A–F, these win.
-- **M1 Calm, steady pace.** The voice speaks 1.45 words per second while talking (`wordsPerSec` in the voice file; the runner measures each voice and adjusts its speed, so a new voice keeps the same pace). Awss found 1.62 too fast and 1.18 too slow. A pause of about 0.6 s follows every sentence, and 1–1.5 s follows a new rule, a question or a result. In Arabic that is 250–290 spoken words (counted in `tts`) and 200–230 s, never over 240 s (A1). If it does not fit, teach less, never faster.
+- **M1 Calm, steady pace.** The voice speaks 1.45 words per second while talking (`wordsPerSec` in the voice file; the runner measures each voice and adjusts its speed, so a new voice keeps the same pace). Awss found 1.62 too fast and 1.18 too slow. A pause of about 0.6 s follows every sentence, and 1–1.5 s follows a new rule, a question or a result. In Arabic that is 250–290 spoken words (counted in `tts`) and 200–230 s, never over 240 s (A1). If it does not fit, teach less, never faster. Cut repetition first, never a reason (M8).
 - **M2 Calm, quiet voice.** A soft, warm female teacher's voice. No excited or advertising tone, no exclamation marks in `tts`.
 - **M3 No subtitles.** Maths videos have no captions, on screen or in the player. The screen shows the maths and the shapes.
 - **M4 Pronunciation.** In `tts`, every maths term and every word that can be read in two ways carries full tashkeel. Tashkeel alone is not always enough: a word the voice still says wrong goes into `common/sound/pronunciation/ar.json` with the spelling that works, the same day a reviewer hears it, and the runner uses that spelling every time. The noun "solution" is written حَلّ (read "hal"). Never write the bare حل, and avoid the command حُلَّ: say "جِدْ قيمةَ" instead.
 - **M5 Introduce every example.** Before its equation, each example tells its story and shows it in pictures: who, what we know, what we look for. Never refer to something the student has not met yet in this video ("the honey example"). One example is explained in full. A short second one may follow for the other case, with its own introduction.
 - **M6 Shapes explain.** At least 3 scenes use 2D shapes (pictures, balance scale, bars, moving terms, number line). Never more than 2 text-only or equation-only scenes in a row.
 - **M7 The sign changes across the equals sign.** In any lesson that solves equations by adding or subtracting, say and show that a term that crosses `=` changes its sign: + becomes −, and − becomes +. First show why with the balance (the same operation on both sides), then the shortcut, next to the book's own method. This applies only to added or subtracted terms. A multiplier or divisor moves as its inverse operation and does not change sign. Awss asked for this rule, so it is allowed under C1 even where the book does not word it this way.
-- **M10 The screen says what the voice says.** Every Arabic word on screen in a scene is a word the voice says in that scene (from its `tts`). No synonyms, no extra words, no headings the voice does not read. The runner checks this after the route; a failed check sends the route back once, then shows a warning in review. Maths is shown as the book writes it.
+- **M10 The screen says what the voice says.** Every Arabic word on screen in a scene is a word the voice says in that scene (from its `tts`). No synonyms, no extra words, no headings the voice does not read. The runner checks this after the route; a failed check sends the route back, up to three rounds, before a warning is shown in review. Maths is shown as the book writes it.
 - **M11 Pictures appear on their word.** When a line names several things, each picture, number or label appears when the voice says its word, not spread over the line. The route gives the word with the line id (`"at":"L02:الإناث"`); without it the template finds the item's caption in the line. Nothing appears before the voice names it.
 - **M12 Remind before you use an old skill.** If a step needs a skill that the book takes as known and does not explain in this class (adding two negative numbers, for example), add one short reminder in words and in a picture right there. For −33 − 11: start at −33 on the number line, go 11 more to the left, reach −44. A balance scale never carries a negative weight: use `move-term` and `number-line` for negative numbers.
-- **M8 Every step says what and why.** One small step per sentence, and the screen changes with it. Nothing stays still for more than about 8 s except during a thinking pause. Text is large, and no scene starts empty.
+- **M8 Every step says what and why.** One small step per sentence, and the screen changes with it. The reason is what makes the student understand ("30 is an easy number, so we add 18 and 12 first"): say why a step makes the work easier, not only what its result is. Nothing stays still for more than about 8 s except during a thinking pause. Text is large, and no scene starts empty.
 - **M9 Maths text on the blackboard.** Equations, worked steps and explanations are written in chalk on a green blackboard in a wooden frame, as a teacher would: Arabic in Ruqaa handwriting (right to left), numbers and maths in chalk print (left to right), each line written as it is spoken with the chalk stick at the tip. Chalk colours: white for the work, yellow for the key result, pink for what changes (a moving term, its new sign), blue for labels and helpers. Shapes on the board are chalk outlines, not filled blocks. The templates with `class="board"` do this (`equation-build`, `worked-example`, `move-term`, `balance-scale`, `bar-model`, `number-line`, `table`). Picture scenes (`story`) and the common scenes (hook, goal, recap, check question, end card) stay in the light blue style.
 
 ## F. Sound
@@ -66,19 +66,21 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## H. Quality gate (automatic, before publish)
 - **H1** ffprobe: duration ≤ 240 s, 1080p, audio present, no silent gap > 2 s.
 - **H2** Contact sheet (1 frame / 10 s) checked by `criteria-reviewer` for text overflow, unshaped Arabic, empty frames and wrong colours.
-- **H3** A failed gate triggers one automatic fix; a second failure still sends the item to review, with the QA warnings shown to the user.
+- **H3** A failed gate triggers an automatic fix and a new check, up to three rounds. What is still wrong then goes to review with the item.
 
 ## R. Review and improvement
 - **R1** No item is done until the user approves it. Every generated version goes to the Review inbox.
 - **R2** A change request re-runs only the stages the notes touch and makes a new version; the old version is kept.
 - **R3** A note marked "apply to all future videos" becomes a proposed rule here. Once the user accepts it, it gets an ID, the version goes up, and a line is added to the feedback log.
 - **R4** Before writing a new item, the agents read the feedback log's last 20 lines as well as the rules.
+- **R5 A new version keeps what the last one taught.** Every explanation, reason and example of the last version is still said, unless the user asked to remove it. A fix for one rule never removes teaching content.
 
 ---
 
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2027-01-02 · mental maths video v3 · The chalk is a bit bold; the phrase that 18 + 12 is easy to find is gone; the review must be better · R5 added, M8 and M1 clearer: reasons are never cut. The program counts the words (the checker had miscounted and cut them) and lists lines lost since the last version. Chalk strokes thinner, still solid
 - 2027-01-02 · mental maths video v2 · The chalk looks a bit light, make it a bit more opaque (all videos); the Studio should fix its own warnings, not list them · Chalk in the shared board style is solid: lines at full strength, digits filled, less grain. Checks now correct and re-check up to three rounds; headings the voice does not say are gone from the templates (M10); a rule said before any example is shown with shapes only (M5)
 - 2027-01-02 · maths pre-test page v2 · (أ) (ب) conflict with the book, which has no such naming; use a box with a blue background like the book · G7 added; number boxes in engines/pages
 - 2026-12-21 · النور logo · Flat letters are not nice, make them like a 3D wall and keep the sun; the brick one is better, but the و looks bad in that font; Naskh chosen · logo.svg, logo_intro.py
