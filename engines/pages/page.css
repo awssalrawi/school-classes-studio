@@ -11,6 +11,8 @@ html { font-size: 18px; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.75; }
 .hero { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%); color: #fff; padding: 2.2rem 1.25rem 2.6rem; }
 .hero-inner, .page, .toc, .foot { max-width: 46rem; margin-inline: auto; }
+.brand { float: inline-end; margin-inline-start: 1.2rem; margin-block-start: -.5rem; }
+.brand svg { display: block; height: 5rem; width: auto; }
 .crumbs { margin: 0; opacity: .85; font-size: .85rem; }
 .kind-chip { display: inline-block; margin: .6rem 0 0; padding: .1rem .7rem; border-radius: 999px; background: rgb(255 255 255 / .18); font-size: .8rem; font-weight: 600; }
 .hero h1 { margin: .4rem 0 .2rem; font-size: 1.9rem; line-height: 1.35; }
@@ -82,11 +84,14 @@ details[open].solution summary::before { transform: rotate(90deg); }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-@media (max-width: 600px) { html { font-size: 17px; } .toc ol { columns: 1; } .term { grid-template-columns: 1fr; gap: 0; } .hero h1 { font-size: 1.5rem; } }
+@media (max-width: 600px) { html { font-size: 17px; } .toc ol { columns: 1; } .term { grid-template-columns: 1fr; gap: 0; } .hero h1 { font-size: 1.5rem; } .brand svg { height: 3.6rem; } }
 @media print {
   html { font-size: 12pt; } body { background: #fff; }
   .no-print { display: none !important; }
   .hero { background: none; color: var(--ink); padding: 0 0 .5rem; border-bottom: 2px solid var(--blue); }
+  .brand { margin-block-start: 0; }
+  .brand svg { height: 3.6rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .alnour-front { fill: var(--blue-dark); }
   .card { box-shadow: none; break-inside: avoid; }
   details.solution > *:not(summary) { display: block; }
   details.solution summary { display: none; }

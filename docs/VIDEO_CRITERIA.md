@@ -1,4 +1,4 @@
-# Video Criteria (v8, 2027-01-02)
+# Video Criteria (v9, 2027-01-02)
 
 The standard every lesson video and practice file must meet. The `criteria-reviewer` agent checks each rule by its ID. When the user gives feedback, add it to the log at the bottom, turn it into a rule (new ID or edited rule), and bump the version. Never delete a rule silently: mark it `retired` with the date.
 
@@ -8,7 +8,7 @@ The standard every lesson video and practice file must meet. The `criteria-revie
 - **A3** One video teaches **one idea** from its book pages. If the pages hold more, the curriculum plan must split them.
 
 ## B. Structure
-- **B1** Every video opens with the النور logo (2.4 s, added by the runner, in Arabic: 3D brick wall letters in Naskh, with the sun as the dot of the ن). The hook starts right after it, within 5 s: a question, a surprising fact, a real-life example or a short puzzle tied to the lesson. No other title or greeting first.
+- **B1** Every video opens with the النور logo (4 s, added by the runner, in Arabic: a spark wakes an AI network, glowing blocks write the word in Naskh from right to left, and the spark becomes the sun, the dot of the ن). The hook starts right after it, at 4 s: a question, a surprising fact, a real-life example or a short puzzle tied to the lesson. No other title or greeting first.
 - **B2** Then: what you will learn (one sentence) → explanation in small steps → one worked example (maths: see M5 for a short second one) → a 2–3 line recap → one quick check question the student answers in their head.
 - **B3** A visual change at least every 8–12 s; a new beat (example, reveal, question) every 30–40 s.
 - **B4** End card (≤ 4 s): lesson title, grade and subject, "next lesson" title. Maths: ≤ 6 s, because the speech is slower.
@@ -62,6 +62,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 - **G5 Look.** One self-contained HTML file per page from the `engines/pages/` templates: blue house style, subject accent, generous spacing, readable at 18 px body, max line length about 70 characters, high contrast, print-friendly, works on a phone. Arabic pages `dir="rtl"`; maths and formulas render with KaTeX and stay left-to-right inside Arabic text.
 - **G6 Language.** Same rule as D1; Modern Standard Arabic, short sentences, speaks to the student as "you".
 - **G7 Exercise numbers.** Exercises and their parts carry the book's own number (or letter, where the book uses letters), in a blue box like the book's. No labels the book does not have, such as (أ) (ب).
+- **G8 Logo.** Every lesson, practice and review page shows the small النور logo in its header. The renderer adds it, so writers do not.
 
 ## H. Quality gate (automatic, before publish)
 - **H1** ffprobe: duration ≤ 240 s, 1080p, audio present, no silent gap > 2 s.
@@ -80,6 +81,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2027-01-02 · النور logo · The brick logo is very weak; this is an AI school, so the opening must surprise the student; the new AI opening is approved for all videos, with a small logo on the HTML pages · B1 changed (4 s AI opening); G8 added
 - 2027-01-02 · mental maths video v3 · The chalk is a bit bold; the phrase that 18 + 12 is easy to find is gone; the review must be better · R5 added, M8 and M1 clearer: reasons are never cut. The program counts the words (the checker had miscounted and cut them) and lists lines lost since the last version. Chalk strokes thinner, still solid
 - 2027-01-02 · mental maths video v2 · The chalk looks a bit light, make it a bit more opaque (all videos); the Studio should fix its own warnings, not list them · Chalk in the shared board style is solid: lines at full strength, digits filled, less grain. Checks now correct and re-check up to three rounds; headings the voice does not say are gone from the templates (M10); a rule said before any example is shown with shapes only (M5)
 - 2027-01-02 · maths pre-test page v2 · (أ) (ب) conflict with the book, which has no such naming; use a box with a blue background like the book · G7 added; number boxes in engines/pages

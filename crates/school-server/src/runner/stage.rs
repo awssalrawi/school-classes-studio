@@ -374,7 +374,7 @@ mod tests {
             ("voice", 900),
             ("build-scenes", 1800),
             ("render", 3600),
-            ("assemble", 900),
+            ("assemble", 2400),
             ("render-page", 900),
             ("qa", 900),
         ] {

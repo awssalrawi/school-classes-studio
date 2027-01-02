@@ -608,6 +608,20 @@ impl Work<'_> {
                     "Read notes.json and previous/ including voice-timing.json. Select only stages that must change, in this order: {:?}. Never regenerate the lesson page for a purely visual change. Include build-scenes, render, assemble and qa for route or timing changes. For pronunciation changes include script to edit the tts field. Provide instructions keyed by stage and proposals only for applyToAll notes. Visual slot changes start at route. ",
                     super::stages(self.kind)
                 );
+                if self.kind == school_core::domain::ItemKind::Video {
+                    let criteria: Option<i64> = sqlx::query_scalar(
+                        "SELECT criteria_version FROM item_versions WHERE item_id=? AND version=?",
+                    )
+                    .bind(self.item)
+                    .bind(self.version)
+                    .fetch_optional(&self.app.db)
+                    .await?
+                    .flatten();
+                    task += &format!(
+                        "The logo opening of this video lasts {} s. ",
+                        media::opening(criteria.unwrap_or(0))
+                    );
+                }
                 "revision-plan"
             }
             "route" => {

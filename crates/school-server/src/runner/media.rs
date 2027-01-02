@@ -655,11 +655,17 @@ fn captions(timing: &Value, offset: f64) -> Result<String> {
     }
     Ok(out)
 }
-pub(super) const INTRO: f64 = 2.4;
-/// Three soft bell notes that rise as the logo lights up.
-const CHIME: &str = "aevalsrc='0.10*(gte(t,0.15)*sin(2*PI*392*(t-0.15))*exp(-2.4*(t-0.15))*min(1,(t-0.15)*60)+gte(t,0.7)*sin(2*PI*523.25*(t-0.7))*exp(-2.4*(t-0.7))*min(1,(t-0.7)*60)+gte(t,1.25)*sin(2*PI*659.25*(t-1.25))*exp(-2*(t-1.25))*min(1,(t-1.25)*60))':s=48000:d=4";
-/// The platform logo that opens every video (B1). Blender renders it once; the clip in `data/work/brand`
-/// is reused until the logo, the colours or the scene change. Skipped when the project has no logo.
+pub(super) const INTRO: f64 = 4.;
+/// Seconds of logo at the start of a video made under these criteria.
+pub(super) fn opening(criteria: i64) -> f64 {
+    match criteria {
+        ..6 => 0.,
+        6..9 => 2.4,
+        _ => INTRO,
+    }
+}
+/// The platform logo that opens every video (B1), with its sound. Blender makes both once; the files in
+/// `data/work/brand` are reused until the logo, the colours or the scene change. Skipped when the project has no logo.
 async fn intro(project: &Path, root: &Path, log: &mut Transcript) -> Result<bool> {
     let sources = [
         "engines/blender/logo_intro.py",
@@ -675,8 +681,9 @@ async fn intro(project: &Path, root: &Path, log: &mut Transcript) -> Result<bool
     }
     let cache = project.join("data/work/brand");
     let clip = cache.join(format!("logo-intro-{:016x}.mp4", hash.finish()));
+    let sound = clip.with_extension("wav");
     fs::create_dir_all(root.join("renders"))?;
-    if !clip.is_file() {
+    if !clip.is_file() || !sound.is_file() {
         fs::create_dir_all(&cache)?;
         let count = (INTRO * 30.).round() as u64;
         let n = count.to_string();
@@ -704,8 +711,14 @@ async fn intro(project: &Path, root: &Path, log: &mut Transcript) -> Result<bool
         .await?;
         // Blender may return zero even on a Python exception.
         ensure!(
-            frames_dir.join(format!("frame-{count:04}.png")).is_file(),
+            frames_dir.join(format!("frame-{count:04}.png")).is_file()
+                && frames_dir.join("sound.wav").is_file(),
             "Blender did not finish the logo opening"
+        );
+        // The last quarter second brightens into the page colour of the lesson scenes.
+        let filter = format!(
+            "fade=t=out:st={}:d=0.25:color=0xF5FAFF,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+            INTRO - 0.25
         );
         // Same encoding as the HyperFrames scenes, because the clips are joined without encoding again.
         ff(
@@ -716,7 +729,7 @@ async fn intro(project: &Path, root: &Path, log: &mut Transcript) -> Result<bool
                 "-i",
                 "intro-frames/frame-%04d.png",
                 "-vf",
-                "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                &filter,
                 "-c:v",
                 "libx264",
                 "-profile:v",
@@ -742,12 +755,18 @@ async fn intro(project: &Path, root: &Path, log: &mut Transcript) -> Result<bool
             log,
         )
         .await?;
-        fs::remove_dir_all(frames_dir)?;
         let part = clip.with_extension("part");
-        fs::copy(root.join("renders/intro.mp4"), &part)?;
-        fs::rename(part, &clip)?;
+        for (from, to) in [
+            (frames_dir.join("sound.wav"), &sound),
+            (root.join("renders/intro.mp4"), &clip),
+        ] {
+            fs::copy(from, &part)?;
+            fs::rename(&part, to)?;
+        }
+        fs::remove_dir_all(frames_dir)?;
     }
     fs::copy(clip, root.join("renders/intro.mp4"))?;
+    fs::copy(sound, root.join("renders/intro.wav"))?;
     Ok(true)
 }
 pub(super) async fn assemble(
@@ -784,11 +803,10 @@ pub(super) async fn assemble(
     let mut inputs = 2;
     let mut mix = "[1:a]loudnorm=I=-16:TP=-2.5:LRA=7[v]".to_owned();
     if logo {
-        args.extend(["-f", "lavfi", "-i", CHIME]);
+        args.extend(["-i", "renders/intro.wav"]);
         // One after the other: delaying the narration instead makes ffmpeg lose its timestamps.
         mix = format!(
-            "[{inputs}:a]atrim=0:{INTRO},afade=t=out:st={}:d=0.4,aformat=sample_rates=48000:channel_layouts=mono[c];[1:a]loudnorm=I=-16:TP=-2.5:LRA=7,aformat=sample_rates=48000:channel_layouts=mono[n];[c][n]concat=n=2:v=0:a=1[v]",
-            INTRO - 0.4
+            "[{inputs}:a]apad,atrim=0:{INTRO},aformat=sample_rates=48000:channel_layouts=mono[c];[1:a]loudnorm=I=-16:TP=-2.5:LRA=7,aformat=sample_rates=48000:channel_layouts=mono[n];[c][n]concat=n=2:v=0:a=1[v]"
         );
         inputs += 1;
     }
@@ -844,10 +862,10 @@ pub(super) async fn assemble(
     .await?;
     Ok(())
 }
-/// Frames for the contact sheet: the logo, the hook, one every 8 s, and the end card.
+/// Frames for the contact sheet: the finished logo, the hook, one every 8 s, and the end card.
 fn sheet_times(seconds: f64) -> Vec<f64> {
     let last = ((seconds - 3.) * 10.).round() / 10.;
-    let mut times = vec![1.5, 4.];
+    let mut times = vec![INTRO - 0.7, INTRO + 1.6];
     times.extend(
         (1..)
             .map(|i| f64::from(i) * 8.)
@@ -950,10 +968,14 @@ mod tests {
     #[test]
     fn contact_sheet_shows_the_logo_the_hook_and_the_end_card() {
         let times = sheet_times(215.87);
-        assert_eq!(times[..3], [1.5, 4., 8.]);
+        assert_eq!(times[..3], [3.3, 5.6, 8.]);
         assert_eq!(times.last(), Some(&212.9));
         assert!(times.windows(2).all(|t| t[1] - t[0] <= 9.));
         assert!(sheet_times(5.).iter().all(|t| (0. ..5.).contains(t)));
+    }
+    #[test]
+    fn notes_on_older_videos_use_their_own_opening() {
+        assert_eq!([5, 6, 8, 9].map(opening), [0., 2.4, 2.4, INTRO]);
     }
     #[test]
     fn earlier_recordings_keep_their_own_speed() {

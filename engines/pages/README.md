@@ -21,6 +21,7 @@ One template renders all three page kinds (`lesson`, `practice`, `chapter_review
 | `assets.katex_css` | KaTeX CSS with its **woff2** fonts inlined as base64; drop the woff/ttf fallbacks (keeps a page near 0.9 MB) |
 | `assets.katex_js`, `assets.katex_autorender_js` | `katex.min.js` and `contrib/auto-render.min.js`, inlined |
 | `assets.page_css`, `assets.page_js` | the files here, inlined |
+| `assets.logo` | `common/brand/logo-small.svg`, inlined in the header (empty when the file is missing) |
 | `videos`, `posters`, `captions` | maps from a `videoEmbed.key` to a URL (relative to the HTML file, or `/media/...` in the app). Empty map → "video is being prepared" box |
 | `frames` | map from a `figure` block id (with `source.type = "frame"`) to a data-URI JPEG of that video frame |
 
