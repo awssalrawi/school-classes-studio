@@ -12,4 +12,4 @@ Check at least:
 - Every `mcq.answer` is one of its `choices`; every `solution` reaches its `answer`; recompute every numeric answer yourself.
 - Maths is in `$…$`; no plain-digit exponents; SVG figures follow the README rules.
 - Language and tone (D1, D2, G6).
-A page passes only if every applicable rule passes. Make each `fix` exact enough to apply without guessing. Return the JSON only.
+A page passes only if every applicable rule passes. Make each `fix` exact enough to apply without guessing. `bookIssues` holds only what the user must decide: a mistake in the book, or wording that would make the page wrong. At most 3, one sentence each; no spacing, typography or text layer remarks. Return the JSON only.

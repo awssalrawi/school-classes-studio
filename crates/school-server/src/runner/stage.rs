@@ -38,7 +38,6 @@ pub(super) struct Completed {
     pub files: Vec<String>,
     pub warnings: Vec<String>,
     pub real: bool,
-    pub corrected: bool,
 }
 
 impl Stage {
@@ -111,7 +110,7 @@ impl Work<'_> {
         name: &str,
         stage: &Stage,
         input: Option<&str>,
-    ) -> Result<Option<(Vec<String>, bool)>> {
+    ) -> Result<Option<Vec<String>>> {
         let log: Option<String> = query_scalar(
             "SELECT log_key FROM jobs WHERE run_key=? AND stage=? AND status='done'
                 AND log_key IS NOT NULL ORDER BY id DESC LIMIT 1",
@@ -136,9 +135,7 @@ impl Work<'_> {
         if data["output"] != digest {
             return Ok(None);
         }
-        Ok(serde_json::from_value(data["warnings"].clone())
-            .ok()
-            .map(|warnings| (warnings, data["corrected"] == true)))
+        Ok(serde_json::from_value(data["warnings"].clone()).ok())
     }
 
     async fn stub(
@@ -218,7 +215,7 @@ impl Work<'_> {
             if attempt == 1
                 && !force
                 && let Ok((stage, input)) = &definition
-                && let Some((warnings, corrected)) = self
+                && let Some(warnings) = self
                     .checkpoint(&self.prefix, name, stage, Some(input))
                     .await?
             {
@@ -232,7 +229,6 @@ impl Work<'_> {
                 );
                 return Ok(Completed {
                     real,
-                    corrected,
                     files: stage.outputs.clone(),
                     warnings,
                 });
@@ -261,7 +257,7 @@ impl Work<'_> {
                 Ok((stage, input)) => {
                     let run = async {
                         let warnings = if let Some(old) = copy {
-                            let (warnings, _) = self
+                            let warnings = self
                                 .checkpoint(old, name, &stage, None)
                                 .await?
                                 .context("Invalid previous stage outputs")?;
@@ -349,7 +345,6 @@ impl Work<'_> {
                 return Ok(Completed {
                     files,
                     warnings,
-                    corrected,
                     real,
                 });
             }

@@ -34,6 +34,12 @@
       "type": "string",
       "pattern": "^L[0-9]+[a-z]?(:[^\\s:]+)?$",
       "description": "line id from script.json, optionally with the word that triggers it: L02:الإناث"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "description": "small heading, only if the voice says these words in this scene (M10)"
     }
   }
 }

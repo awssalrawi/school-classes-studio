@@ -156,6 +156,7 @@ async fn review_all_page_kinds_and_fix_a_section_in_a_new_version() {
             )
             .unwrap();
             assert_eq!(context["previousItems"].as_array().unwrap().len(), id - 1);
+            assert!(context["nextLesson"].is_null() || context["nextLesson"]["title"].is_string());
             assert_eq!(context["approved"].as_array().unwrap().len(), id - 1);
             assert_eq!(context["pages"].as_array().unwrap().len(), 3);
         }

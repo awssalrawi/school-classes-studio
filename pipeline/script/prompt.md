@@ -3,7 +3,7 @@
 You write the narration script for ONE lesson video. The video is built from ready-made scene templates, so your job is *what to teach and say*, line by line. You never design animation.
 
 ## Inputs (paths in the task)
-- `context.json`: class (subject, grade, language), item title and goal, `bookRefs`, page texts, **page image paths**, titles and goals of up to three previous items.
+- `context.json`: class (subject, grade, language), item title and goal, `bookRefs`, page texts, **page image paths**, titles and goals of up to three previous items, and `nextLesson` (title and goal, or `null`).
 - The page images: **read every one**. They are the source of truth for formulas, exponents, figures, tables and wording. The text layer can have reversed lam-alef, mirrored brackets and lost exponents.
 - `docs/VIDEO_CRITERIA.md` §A–§E, **§M for maths**, and the last 20 lines of its feedback log (R4).
 - On a revision: `previous/script.json`, `revision-plan.json` (do only what it says for `script`) and, on a criteria fix, `corrections.json` + `draft.json`.
@@ -31,7 +31,7 @@ You write the narration script for ONE lesson video. The video is built from rea
 4. `example`: the book's own example first, step by step. Add one more of the same type only if time allows.
 5. `recap`: 2–3 lines.
 6. `check`: one quick question the student answers in their head, then a 2 s pause line with the answer.
-7. `end` (≤ 4 s): "Next: <next lesson title>" if known, otherwise the lesson title.
+7. `end` (≤ 4 s): the lesson title, then "الدرس التالي: <next lesson>" / "Next: <next lesson>" from `nextLesson`. Shorten a long title to its topic in 2–4 words of that title. Only when `nextLesson` is `null`, give the lesson title alone.
 A new beat every 30–40 s; a new `visual` at least every 8–12 s (B3).
 
 ## Maths videos (§M)

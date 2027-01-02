@@ -15,6 +15,12 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2027-01-02 Warnings listed that nobody could fix
+- Category / Area / Status: correction / video / promoted
+- What happened: QA sent faults back once, to a stage that could not fix them (words built into a template, a next lesson title nobody was given), and reported things it could not see. Awss got the list.
+- What to do next time: When a warning repeats, ask which stage can fix it and whether that stage has the input. Fix templates and inputs, not the text of the warning.
+- Promoted to: runner correction rounds, pipeline/qa/prompt.md
+
 ## 2027-01-02 Invented part labels clash with the book
 - Category / Area / Status: correction / docs / promoted
 - What happened: The practice page grouped book exercises 2 to 6 as (أ) to (هـ), so students could not match them to the book.

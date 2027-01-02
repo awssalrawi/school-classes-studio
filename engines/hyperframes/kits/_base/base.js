@@ -127,7 +127,7 @@ function chalkSetup() {
   const defs = document.createElement("div");
   defs.innerHTML = '<svg width="0" height="0" style="position:absolute"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">' +
     '<feTurbulence type="fractalNoise" baseFrequency="0.9 0.45" numOctaves="2" seed="7" result="n"/>' +
-    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.75" result="holes"/>' +
+    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.3" result="holes"/>' +
     '<feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="3" result="w"/>' +
     '<feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" result="rough"/>' +
     '<feComposite in="rough" in2="holes" operator="in" result="grain"/>' +

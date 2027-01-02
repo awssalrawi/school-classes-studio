@@ -10,7 +10,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 30,
-      "description": "default: الخلاصة / Recap"
+      "description": "small heading, only if the voice says these words in this scene (M10)"
     },
     "items": {
       "type": "array",

@@ -30,15 +30,17 @@ You turn an approved `script.json` into `route.json`: you group lines into scene
 
 ## Maths (§M)
 - Word problem: `story` first, always before its equation. Whole and parts: `bar-model`. Why we do the same on both sides: `balance-scale`. A term crossing `=`: `move-term`, with `becomes` carrying the opposite sign. Never use `move-term` for a multiplier or divisor.
-- At least 3 scenes with shapes (`story`, `bar-model`, `balance-scale`, `move-term`, `number-line`), and never more than 2 equation or text scenes in a row (M6).
-- A general rule (order, grouping, splitting a number) is shown with the numbers of a book example, never with letters such as $a + b$ unless the book's page uses them. In `bar-model` the whole is always the sum of its parts: for $6 \times (20 + 4)$ the whole is 24, not 6. Leave out a part's `label` when it would repeat its value, and give `total` an `at` when the voice says the number later in the scene.
+- At least 3 scenes with shapes (`story`, `bar-model`, `balance-scale`, `move-term`, `number-line`), and never more than 2 equation or text scenes in a row (M6); the end card counts as one. So show a maths recap with the shapes of its examples (`bar-model`), and keep the check question and its solution in one scene (`equation-build` when the solution has steps).
+- A general rule (order, grouping, splitting a number) said before any example is shown with shapes only, no numbers and no letters (M5): `bar-model` parts without `value`, with `swapAt` for order, `brackets` for grouping, or parts that appear at "نجزئ" for splitting. Once an example is introduced, use its numbers. In `bar-model` the whole is always the sum of its parts: for $6 \times (20 + 4)$ the whole is 24, not 6. Leave out a part's `label` when it would repeat its value, and give `total` an `at` when the voice says the number later in the scene.
 - Spread `at` line ids over the scene's lines, so that something changes with every sentence (M8).
-- **Screen words = voice words (M10).** Every Arabic word in a slot must be a word the voice says in that scene's lines (take it from their `tts`, without the vowels). Do not add headings, synonyms or extra words: if the voice says "القطيع", the card says القطيع, not "كل القطيع". The runner checks this and sends the route back.
+- **Screen words = voice words (M10).** Every Arabic word in a slot must be a word the voice says in that scene's lines (take it from their `tts`, without the vowels). Do not add headings, synonyms or extra words, and fill an optional `label` or `title` only with words from the voice: if the voice says "القطيع", the card says القطيع, not "كل القطيع". The runner checks this and sends the route back.
 - Negative numbers: never put them on `balance-scale`. Show the move with `move-term`, then the sum on `number-line` (for −33 − 11: `min` -50, `max` 0, `step` 10, a point at -33, a jump from -33 to -44 labelled -11, a point at -44) (M12).
 - Leave out an optional slot you do not use. Never write `null` or an empty text.
 - **Word cues (M11).** When one line reveals more than one thing, give each its word: `"at":"L02:الذكور"` and `"at":"L02:الإناث"`. The word is one word of that line's `tts`, written without vowels. The item then appears exactly when the voice says it.
 - Put every equation inside a text slot in `$…$`, for example `جِدْ قيمة $X$: $X + 11 = -33$`.
 - Icons in `story` stand for the group. Pick the closest one (chicks are `chick`, never `box`), draw the exact number up to 20, and put the real number in `value`.
+
+- End card: fill `next` with the next lesson exactly as the `end` line names it (B4). The card itself writes "الدرس التالي:" before it.
 
 ## Rules
 - Do not change the script. If a line cannot be shown well, say so in your reply; the route still covers it.

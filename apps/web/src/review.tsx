@@ -231,6 +231,9 @@ function ReviewPanel({ item, version }: { item: Details; version: Version }) {
   const [time, setTime] = useState(0),
     [notes, setNotes] = useState<ReviewNoteInput[] | null>(null);
   const [approved, setApproved] = useState(false);
+  // The checker's remarks about the printed book are not faults of this version.
+  const bookNotes = version.qa.warnings.filter((w) => w.startsWith("Book: ")),
+    warnings = version.qa.warnings.filter((w) => !w.startsWith("Book: "));
   const action = useAction(),
     navigate = useNavigate();
   const base = itemPath(item.id);
@@ -268,12 +271,24 @@ function ReviewPanel({ item, version }: { item: Details; version: Version }) {
               : undefined
           }
         />
-        {version.qa.warnings.map((w, i) => (
+        {warnings.map((w, i) => (
           <p className="warning" key={i}>
             <AlertTriangle size={16} />
             <bdi dir="auto">{w}</bdi>
           </p>
         ))}
+        {bookNotes.length > 0 && (
+          <details>
+            <summary>About the book itself ({bookNotes.length}), nothing to fix here</summary>
+            <ul>
+              {bookNotes.map((w, i) => (
+                <li key={i}>
+                  <bdi dir="auto">{w.slice(6)}</bdi>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {approved ? (
           <div role="status" className="approved">
             <Check />

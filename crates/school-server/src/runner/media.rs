@@ -219,11 +219,50 @@ fn words(a: &Value, offset: f64, stretch: f64) -> Result<Vec<Value>> {
     ensure!(!words.is_empty(), "No aligned words");
     Ok(words)
 }
+/// A line already spoken in the last version: its text, its audio and its words at the voice's own speed.
+pub(super) struct Recorded {
+    spoken: String,
+    voice: String,
+    mp3: Vec<u8>,
+    words: Vec<Value>,
+}
+/// Read the lines of an earlier `voice/timing.json`. `mp3` gives the saved audio of the n-th line.
+pub(super) fn recorded(timing: &Value, mp3: impl Fn(usize) -> Option<Vec<u8>>) -> Vec<Recorded> {
+    let (Some(tempo), Some(voice), Some(lines)) = (
+        timing["tempo"].as_f64(),
+        timing["voiceId"].as_str(),
+        timing["lines"].as_array(),
+    ) else {
+        return vec![];
+    };
+    lines
+        .iter()
+        .enumerate()
+        .filter_map(|(i, line)| {
+            let start = line["start"].as_f64()?;
+            let words = line["words"]
+                .as_array()?
+                .iter()
+                .map(|w| {
+                    let raw = |k: &str| Some((w[k].as_f64()? - start) * tempo);
+                    Some(json!({"text":w["text"],"start":raw("start")?,"end":raw("end")?}))
+                })
+                .collect::<Option<Vec<_>>>()?;
+            (!words.is_empty()).then_some(Recorded {
+                spoken: line["spoken"].as_str()?.to_owned(),
+                voice: voice.to_owned(),
+                mp3: mp3(i + 1)?,
+                words,
+            })
+        })
+        .collect()
+}
 pub(super) async fn voice(
     project: &Path,
     root: &Path,
     context: &Value,
     script: &VideoScript,
+    previous: &[Recorded],
     log: &mut Transcript,
 ) -> Result<()> {
     let config: Value = serde_json::from_slice(&fs::read(voice_config(project, context))?)?;
@@ -245,6 +284,16 @@ pub(super) async fn voice(
     let mut said = vec![];
     for (i, line) in script.lines.iter().enumerate() {
         let spoken = pronounce(&line.tts, &rules);
+        let mp3 = format!("voice/lines/{:03}.mp3", i + 1);
+        // An unchanged line keeps its approved recording; the voice differs from take to take.
+        if let Some(old) = previous
+            .iter()
+            .find(|r| r.spoken == spoken && r.voice == id)
+        {
+            fs::write(root.join(&mp3), &old.mp3)?;
+            said.push((spoken, old.words.clone()));
+            continue;
+        }
         let mut request = json!({"model_id":"eleven_v4","text":spoken});
         if config["settings"].is_object() {
             request["voice_settings"] = config["settings"].clone();
@@ -260,7 +309,6 @@ pub(super) async fn voice(
             .error_for_status()?
             .json()
             .await?;
-        let mp3 = format!("voice/lines/{:03}.mp3", i + 1);
         fs::write(
             root.join(&mp3),
             STANDARD.decode(
@@ -269,12 +317,11 @@ pub(super) async fn voice(
                     .context("No ElevenLabs audio")?,
             )?,
         )?;
-        said.push((spoken, data["alignment"].clone()));
+        said.push((spoken, words(&data["alignment"], 0., 1.)?));
     }
     // Measure the voice before slowing it, so the pace does not depend on which voice is set.
     let (mut count, mut speech) = (0, 0.);
-    for (_, a) in &said {
-        let w = words(a, 0., 1.)?;
+    for (_, w) in &said {
         count += w.len();
         speech +=
             w.last().unwrap()["end"].as_f64().unwrap_or(0.) - w[0]["start"].as_f64().unwrap_or(0.);
@@ -283,7 +330,7 @@ pub(super) async fn voice(
     let mut lines = vec![];
     let mut list = String::new();
     let mut offset = 0.;
-    for (i, (line, (spoken, alignment))) in script.lines.iter().zip(&said).enumerate() {
+    for (i, (line, (spoken, spoken_words))) in script.lines.iter().zip(&said).enumerate() {
         let mp3 = format!("voice/lines/{:03}.mp3", i + 1);
         let wav = format!("line-{i}.wav");
         // The model ignores a speed setting, so slow the speech here at the same pitch.
@@ -297,7 +344,13 @@ pub(super) async fn voice(
         )
         .await?;
         let end = offset + duration(&probe(root, &wav, log).await?)?;
-        let aligned = words(alignment, offset, 1. / tempo)?;
+        let aligned = spoken_words
+            .iter()
+            .map(|w| {
+                let place = |k: &str| w[k].as_f64().unwrap_or(0.) / tempo + offset;
+                json!({"text":w["text"],"start":place("start"),"end":place("end")})
+            })
+            .collect::<Vec<_>>();
         lines.push(json!({"id":line.id,"text":line.text,"spoken":spoken,"start":offset,"end":end,"words":aligned}));
         list += &format!("file '{wav}'\n");
         offset = end;
@@ -602,7 +655,7 @@ fn captions(timing: &Value, offset: f64) -> Result<String> {
     }
     Ok(out)
 }
-const INTRO: f64 = 2.4;
+pub(super) const INTRO: f64 = 2.4;
 /// Three soft bell notes that rise as the logo lights up.
 const CHIME: &str = "aevalsrc='0.10*(gte(t,0.15)*sin(2*PI*392*(t-0.15))*exp(-2.4*(t-0.15))*min(1,(t-0.15)*60)+gte(t,0.7)*sin(2*PI*523.25*(t-0.7))*exp(-2.4*(t-0.7))*min(1,(t-0.7)*60)+gte(t,1.25)*sin(2*PI*659.25*(t-1.25))*exp(-2*(t-1.25))*min(1,(t-1.25)*60))':s=48000:d=4";
 /// The platform logo that opens every video (B1). Blender renders it once; the clip in `data/work/brand`
@@ -791,11 +844,26 @@ pub(super) async fn assemble(
     .await?;
     Ok(())
 }
+/// Frames for the contact sheet: the logo, the hook, one every 8 s, and the end card.
+fn sheet_times(seconds: f64) -> Vec<f64> {
+    let last = ((seconds - 3.) * 10.).round() / 10.;
+    let mut times = vec![1.5, 4.];
+    times.extend(
+        (1..)
+            .map(|i| f64::from(i) * 8.)
+            .take_while(|t| *t < last - 1.),
+    );
+    times.push(last);
+    times.retain(|t| *t > 0. && *t < seconds);
+    times.sort_by(f64::total_cmp);
+    times.dedup();
+    times
+}
 pub(super) async fn qa(
     root: &Path,
     route: &school_core::video::VideoRoute,
     log: &mut Transcript,
-) -> Result<Vec<String>> {
+) -> Result<(Vec<String>, String)> {
     let info = probe(root, "video.mp4", log).await?;
     let seconds = duration(&info)?;
     let streams = info["streams"].as_array().context("Missing streams")?;
@@ -848,9 +916,15 @@ pub(super) async fn qa(
             warnings.push("H1: Narration has a silent gap over two seconds".into());
         }
     }
-    let rows = ((seconds / 10.).ceil() as usize).div_ceil(4).max(1);
+    let times = sheet_times(seconds);
+    let pick = times
+        .iter()
+        .map(|t| format!("lt(prev_t,{t})*gte(t,{t})"))
+        .collect::<Vec<_>>()
+        .join("+");
     let filter = format!(
-        "select='isnan(prev_selected_t)+gte(t-prev_selected_t,10)',scale=480:270,tile=4x{rows}"
+        "select='{pick}',scale=480:270,tile=4x{}",
+        times.len().div_ceil(4).max(1)
     );
     ff(
         root,
@@ -866,12 +940,32 @@ pub(super) async fn qa(
         log,
     )
     .await?;
-    Ok(warnings)
+    let times: Vec<_> = times.iter().map(f64::to_string).collect();
+    Ok((warnings, times.join(", ")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn contact_sheet_shows_the_logo_the_hook_and_the_end_card() {
+        let times = sheet_times(215.87);
+        assert_eq!(times[..3], [1.5, 4., 8.]);
+        assert_eq!(times.last(), Some(&212.9));
+        assert!(times.windows(2).all(|t| t[1] - t[0] <= 9.));
+        assert!(sheet_times(5.).iter().all(|t| (0. ..5.).contains(t)));
+    }
+    #[test]
+    fn earlier_recordings_keep_their_own_speed() {
+        let timing = json!({"tempo":1.25,"voiceId":"v","lines":[
+            {"spoken":"a b","start":10.,"end":13.,"words":[{"text":"a","start":10.,"end":10.8},{"text":"b","start":11.6,"end":12.4}]},
+            {"spoken":"lost","start":13.,"end":14.,"words":[{"text":"lost","start":13.,"end":14.}]}]});
+        let lines = recorded(&timing, |n| (n == 1).then(|| vec![1]));
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].spoken, "a b");
+        assert!((lines[0].words[1]["end"].as_f64().unwrap() - 3.).abs() < 1e-9);
+        assert!(recorded(&json!({}), |_| None).is_empty());
+    }
     #[test]
     fn alignment_offsets_and_cues() {
         let aligned=words(&json!({"characters":["أ","ب"," ","C"],"character_start_times_seconds":[0.0,0.1,0.2,0.3],"character_end_times_seconds":[0.1,0.2,0.3,0.4]}),60.,1.).unwrap();
@@ -1024,9 +1118,9 @@ def build(scene,spec):
             let scene=|engine:&str|json!({"templateId":"motion","slots":{},"engine":engine,"lines":["A"]});
             let mut route:school_core::video::VideoRoute=serde_json::from_value(json!({"scenes":[scene("blender"),scene("html")]}))?;
             let warnings=qa(root,&route,&mut log).await?;
-            ensure!(warnings.is_empty(),"{warnings:?}");
+            ensure!(warnings.0.is_empty(),"{warnings:?}");
             route.scenes[1].engine=Some("blender".into());
-            ensure!(qa(root,&route,&mut log).await?.iter().any(|s|s.starts_with("E2:")),"QA did not reject excess 3D");
+            ensure!(qa(root,&route,&mut log).await?.0.iter().any(|s|s.starts_with("E2:")),"QA did not reject excess 3D");
             assert!(!blender(&project,root,"scenes/scene-01","renders/stub.mp4",&json!({"frames":30,"model":"missing-test-kit"}),&mut log).await?);
             Ok::<(),anyhow::Error>(())
         }.await;

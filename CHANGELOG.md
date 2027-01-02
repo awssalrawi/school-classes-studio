@@ -2,6 +2,14 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2027-01-02 [claude] The Studio fixes its own warnings, and solid chalk
+- Awss's review of the mental maths video: the chalk is too light, and the Studio lists warnings instead of fixing them.
+- Runner (Codex area, for review): a failed script, video or page check is corrected and checked again up to three times instead of once; the count survives a restart. `context.json` holds `nextLesson` for the end card. The QA sheet shows the logo, the hook, a frame every 8 s and the end card, with their times, and QA also gets the script and word timing. A revision keeps the recording of every line whose words did not change. Repeated warnings are listed once.
+- Review screen (Codex area, for review): remarks about the printed book are folded away from the warnings.
+- New `pipeline/qa/prompt.md`: report only what a frame or slot shows, with the exact fix. Script, route, criteria-check and page-check prompts updated (next lesson, shapes only for a rule said before any example, at most 3 book remarks).
+- Chalk: solid lines, filled digits and less grain in `kits/_base`, so in every board template.
+- Templates: no built-in headings (مثال, الخلاصة, تحقق من فهمك, في هذا الدرس). `story` waits for its word with one group too. `bar-model` can show a rule without numbers: parts that trade places (`swapAt`) and a bracket that moves (`brackets`).
+
 ## 2027-01-02 [claude] Book exercise numbers on pages
 - Awss's review of the maths pre-test page: the (أ) (ب) labels conflict with the book. Pages now show the book's own exercise number in a blue box, written `[[7]]` in the page JSON and drawn by `engines/pages/page.js` and `page.css`. The page's own question count is hidden where they are used.
 - Criteria v7: G7 added. The practice, lesson page, review and page-check prompts follow it.
