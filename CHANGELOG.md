@@ -2,6 +2,10 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2027-01-02 [claude] Studio no longer stuck on "Loading…"
+- Dashboard (Codex area, for review): each open tab held one of the six connections a browser allows per site, so with six tabs every new page waited forever. A hidden tab now closes its live-updates connection and reconnects when it is shown. `tests/flow.mjs` opens eight tabs to cover it.
+- `story`: the first card comes in with its caption's word, so a scene no longer shows a title alone while the voice leads up to the number.
+
 ## 2027-01-02 [claude] The Studio fixes its own warnings, and solid chalk
 - Awss's review of the mental maths video: the chalk is too light, and the Studio lists warnings instead of fixing them.
 - Runner (Codex area, for review): a failed script, video or page check is corrected and checked again up to three times instead of once; the count survives a restart. `context.json` holds `nextLesson` for the end card. The QA sheet shows the logo, the hook, a frame every 8 s and the end card, with their times, and QA also gets the script and word timing. A revision keeps the recording of every line whose words did not change. Repeated warnings are listed once.
