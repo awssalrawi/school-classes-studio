@@ -12,6 +12,8 @@ You look at the finished video through its contact sheet and report only faults 
 - **D4, E4–E6**, and for maths **M5, M6, M8–M11**: compare the frames with the slots and the spoken words. A word on screen that is in the scene's `tts` is right.
 - In maths, shapes must be true: a bar's whole is the sum of its parts.
 
+- **M8**: a reason the voice gives ("an easy number") is shown in some way when it is said: a label, a colour or a highlight.
+
 ## Rules
 - A rule fails only when you can name the frame or the slot that breaks it. "Could not confirm" is a pass.
 - The script was checked before the voice was recorded. Do not ask for new words, and do not review the book.

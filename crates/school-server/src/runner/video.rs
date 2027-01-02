@@ -94,6 +94,41 @@ fn check_script(script: &VideoScript, context: &Value) -> Result<()> {
     );
     Ok(())
 }
+/// What the script check must not work out by itself: models miscount words, and a wrong count once cut
+/// good explanations. Also lists every line of the last version that is gone or reworded (R5).
+fn script_facts(script: &VideoScript, old: Option<&VideoScript>) -> String {
+    let words: usize = script
+        .lines
+        .iter()
+        .flat_map(|l| l.tts.split_whitespace())
+        .filter(|w| w.chars().any(char::is_alphabetic))
+        .count();
+    let seconds: f64 = script.lines.iter().map(|l| l.target_sec).sum();
+    let mut facts = format!(
+        "Counted by the program: {words} tts words, targetSec total {seconds:.0}. Use these numbers, never your own count. "
+    );
+    let lost: Vec<_> = old
+        .iter()
+        .flat_map(|o| &o.lines)
+        .filter(|l| script.lines.iter().all(|n| n.tts != l.tts))
+        .map(|l| {
+            let now = script.lines.iter().find(|n| n.id == l.id);
+            format!(
+                "{}: \"{}\" is now {}",
+                l.id,
+                l.tts,
+                now.map_or("gone".into(), |n| format!("\"{}\"", n.tts))
+            )
+        })
+        .collect();
+    if !lost.is_empty() {
+        facts += &format!(
+            "Spoken lines of the last version that changed or are gone (R5): {}. ",
+            lost.join("; ")
+        );
+    }
+    facts
+}
 fn model(scene: &RouteScene) -> Result<&str> {
     let name = scene
         .template_id
@@ -431,24 +466,27 @@ impl Work<'_> {
         }
         Ok(())
     }
-    /// The voice lines of the last version, so a revision records only what changed.
+    /// The voice lines of all earlier versions, newest first, so a revision records only new words.
     async fn recorded_lines(&self) -> Result<Vec<media::Recorded>> {
-        let old: Option<String> =
-            sqlx::query_scalar("SELECT prefix FROM pipeline_runs WHERE item_id=? AND version=?")
-                .bind(self.item)
-                .bind(self.version.saturating_sub(1))
-                .fetch_optional(&self.app.db)
-                .await?;
-        let Some(old) = old else { return Ok(vec![]) };
-        let get = |file: &str| self.app.storage.get(&format!("{old}/{file}")).ok();
-        let Some(timing) =
-            get("voice/timing.json").and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-        else {
-            return Ok(vec![]);
-        };
-        Ok(media::recorded(&timing, |n| {
-            get(&format!("voice/lines/{n:03}.mp3"))
-        }))
+        let old: Vec<String> = sqlx::query_scalar(
+            "SELECT prefix FROM pipeline_runs WHERE item_id=? AND version<? ORDER BY version DESC",
+        )
+        .bind(self.item)
+        .bind(self.version)
+        .fetch_all(&self.app.db)
+        .await?;
+        let mut lines = vec![];
+        for old in old {
+            let get = |file: &str| self.app.storage.get(&format!("{old}/{file}")).ok();
+            if let Some(timing) =
+                get("voice/timing.json").and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            {
+                lines.extend(media::recorded(&timing, |n| {
+                    get(&format!("voice/lines/{n:03}.mp3"))
+                }));
+            }
+        }
+        Ok(lines)
     }
     async fn stage_history(&self, root: &Path, name: &str) -> Result<()> {
         let old = if name == "feedback-triage" {
@@ -676,6 +714,18 @@ impl Work<'_> {
         };
         if !schema.is_empty() {
             self.stage_history(root, name).await?;
+            if name == "criteria-check" {
+                let old = read(&root.join("previous/script.json"))
+                    .and_then(|v| Ok(serde_json::from_value(v)?))
+                    .ok();
+                task += &script_facts(&self.script()?, old.as_ref());
+            } else if name == "script"
+                && let Ok(draft) = read(&root.join("draft.json"))
+                    .and_then(|v| Ok(serde_json::from_value::<VideoScript>(v)?))
+            {
+                task += "For draft.json: ";
+                task += &script_facts(&draft, None);
+            }
             let path = format!("pipeline/schemas/{schema}.schema.json");
             let out = format!("{rel}/{}", outputs[0]);
             let write = matches!(name, "script" | "feedback-triage");
@@ -830,6 +880,24 @@ impl Work<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn script_facts_count_words_and_name_lost_lines() {
+        let script = |lines: &[(&str, &str)]| -> VideoScript {
+            serde_json::from_value(json!({"lines":(lines.iter().map(|(id,tts)|json!({"id":id,"text":"t","beat":"explain","visual":"v","tts":tts,"pages":[8],"targetSec":5})).collect::<Vec<_>>())})).unwrap()
+        };
+        let old = script(&[
+            ("L01", "ثلاثون، وهو عدد سهل."),
+            ("L02", "سهل أيضا"),
+            ("L03", "نجمع"),
+        ]);
+        let new = script(&[("L01", "ثلاثون ."), ("L03", "نجمع")]);
+        let facts = script_facts(&new, Some(&old));
+        assert!(facts.contains("2 tts words, targetSec total 10"));
+        assert!(facts.contains("L01: \"ثلاثون، وهو عدد سهل.\" is now \"ثلاثون .\""));
+        assert!(facts.contains("L02: \"سهل أيضا\" is now gone"));
+        assert!(!facts.contains("L03"));
+        assert!(!script_facts(&new, None).contains("R5"));
+    }
     #[test]
     fn route_enforces_schema_order_and_custom_limit() {
         let temp = tempfile::tempdir().unwrap();

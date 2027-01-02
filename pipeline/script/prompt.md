@@ -24,6 +24,8 @@ You write the narration script for ONE lesson video. The video is built from rea
 - `onScreenText`: ≤ 6 words that must stay on screen (D4), or `null`.
 - `pages`: the book page(s) this line comes from (C1). Never empty: the runner rejects the script. For a `check` or `end` line that no page states, use the item's own page(s).
 
+- A correction or a revision changes only what was asked. Keep every other line word for word, and never drop a reason, a step or an example to fix something else (R5). To save words, cut repetition.
+
 ## Shape (B1–B4)
 1. `hook` (≤ 5 s): a question, puzzle or real-life case tied to *this* idea. No greeting first. The runner adds the النور logo before it, so do not write a line for it.
 2. `goal`: "In this lesson you will…" in one sentence.
@@ -39,7 +41,7 @@ A new beat every 30–40 s; a new `visual` at least every 8–12 s (B3).
 - Order for an equation lesson: story in pictures → what is unknown → the equation from the story → why (balance: the same operation on both sides) → the shortcut (the term crosses `=` and its sign changes) → result → check by substituting.
 - Say the sign rule in plain words and for both directions: a positive term becomes negative, a negative term becomes positive. Never apply it to a multiplier or divisor; use the inverse operation there (M7).
 - Every example starts with a line that introduces its story. Read your script from the top and make sure that each thing you name was introduced earlier (M5).
-- One small step per line, each saying what we do and why (M8). Plan at least 3 scenes with shapes (M6).
+- One small step per line, each saying what we do and why it makes the work easier (M8): "لأنَّ … يُساوي ثَلاثين، وهو عَدَدٌ سَهْل". Plan at least 3 scenes with shapes (M6).
 - If a step needs an older skill that the book does not explain in this class, such as adding two negative numbers, add one short reminder line at that step (M12). For −33 − 11: "نبدأ من سالب ثلاثة وثلاثين على خطّ الأعداد، ونتحرّك أحد عشر إلى اليسار، فنصل إلى سالب أربعة وأربعين."
 - Write the screen words into the speech: anything that will be on screen (labels, captions, group names, units) must be said with the same word in that line (M10). Say "القطيع" if the card says القطيع.
 - Full tashkeel in `tts` on maths terms and on any word with two readings. Write حَلّ, never bare حل; use "جِدْ قيمةَ" for the command "solve" (M4).

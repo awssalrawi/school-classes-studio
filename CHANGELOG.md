@@ -2,9 +2,16 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2027-01-02 [claude] Reviews no longer cut explanations
+- Awss on the mental maths video v3: the line saying 18 + 12 gives an easy number is gone. The script checker had counted about 309 words where there were 281, so three reasons were cut to meet a limit that was never broken.
+- Runner (Codex area, for review): the program counts words and seconds for the script check, and lists every spoken line that changed or went missing since the last version. A revision can reuse recordings from any earlier version, not only the last.
+- Criteria v8: R5 (a new version keeps what the last one taught), M8 and M1 (reasons are never cut), H3 and M10 brought up to date. Script, criteria-check and QA prompts follow.
+- Chalk strokes a little thinner, still solid. `bar-model`: `total.labelAt`.
+
 ## 2027-01-02 [claude] Studio no longer stuck on "Loading…"
 - Dashboard (Codex area, for review): each open tab held one of the six connections a browser allows per site, so with six tabs every new page waited forever. A hidden tab now closes its live-updates connection and reconnects when it is shown. `tests/flow.mjs` opens eight tabs to cover it.
-- `story`: the first card comes in with its caption's word, so a scene no longer shows a title alone while the voice leads up to the number. `bar-model`: parts that swap or get a bracket are all on the board before it moves.
+- `story`: the first card comes in with its caption's word, so a scene no longer shows a title alone while the voice leads up to the number. `bar-model`: parts that swap or get a bracket are all on the board before it moves, and part widths can follow the true ratio of their numbers.
+- Runner (Codex area, for review): when an automatic rewrite fails, the last good version goes to review with its warnings instead of failing the item.
 
 ## 2027-01-02 [claude] The Studio fixes its own warnings, and solid chalk
 - Awss's review of the mental maths video: the chalk is too light, and the Studio lists warnings instead of fixing them.

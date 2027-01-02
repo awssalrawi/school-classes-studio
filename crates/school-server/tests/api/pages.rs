@@ -208,6 +208,24 @@ async fn resume_an_interrupted_second_check_without_a_second_rewrite() {
 }
 
 #[tokio::test]
+async fn a_failed_rewrite_keeps_the_last_good_page() {
+    let app = pages_app().await;
+    let cli = app.dir.path().join("agent");
+    let script = fs::read_to_string(&cli).unwrap();
+    // The first draft works; every later call to the writer fails.
+    let script = script.replace(
+        "text=initial\n",
+        "text=initial\ntest -s \"$dir/corrections.json\" && exit 1\n",
+    );
+    fs::write(&cli, script).unwrap();
+    let item = app.post("/api/classes/1/run-next").await;
+    assert_eq!(item["status"], "in_review");
+    let data = app.get("/api/items/1").await;
+    assert_eq!(data["currentVersion"]["qa"]["passed"], false);
+    assert_eq!(data["currentVersion"]["qa"]["warnings"][0], "G6: fix tone");
+}
+
+#[tokio::test]
 async fn video_agents_missing_kit_and_timed_revision() {
     let mut app = pages_app().await;
     let root = app.dir.path();
