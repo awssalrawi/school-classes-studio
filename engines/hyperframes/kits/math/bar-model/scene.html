@@ -248,12 +248,14 @@ one.dir = "auto"; two.dir = "auto"; two.style.display = "inline-block"; if (SL.t
 one.style.display = "inline-block";
 if (SL.total.at) enter(SL.total.value ? two : one, at(SL.total.at, 0.1));
 const parts = document.getElementById("parts"), times = when(SL.parts);
+/* Parts that move or get a bracket are all there first, unless one names its own word. */
+const whole = SL.swapAt || SL.brackets, comes = (p, i) => p.at && (!whole || p.at.includes(":")) ? times[i] : 0;
 SL.parts.forEach((p, i) => {
   const e = make("div", "p" + (p.unknown ? " unknown" : "") + (SL.swapAt ? " " + "ab"[i] : ""), parts); e.style.flex = (p.weight || 1) + " 1 0";
   if (p.label) { const c = make("div", "cap", e); c.dir = "auto"; rich(c, p.label); }
-  if (!p.value) { enter(e, p.at ? times[i] : 0); return; }
+  if (!p.value) { enter(e, comes(p, i)); return; }
   const v = make("div", "vals", e), now = rich(make("div", "", v), p.value);
-  enter(e, SL.parts[i].at ? times[i] : 0);
+  enter(e, comes(p, i));
   if (p.reveal) { const then = rich(make("div", "", v), p.reveal), t = at(p.revealAt, 0.3, D * 0.7); tl.set(then, { opacity: 0 }, 0); tl.to(now, { opacity: 0, duration: 0.3 }, t); tl.to(then, { opacity: 1, duration: 0.3 }, t + 0.2); }
 });
 /* Order does not matter: the two parts trade places, one passing below the other. */

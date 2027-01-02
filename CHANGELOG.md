@@ -4,7 +4,7 @@ Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there
 
 ## 2027-01-02 [claude] Studio no longer stuck on "Loading…"
 - Dashboard (Codex area, for review): each open tab held one of the six connections a browser allows per site, so with six tabs every new page waited forever. A hidden tab now closes its live-updates connection and reconnects when it is shown. `tests/flow.mjs` opens eight tabs to cover it.
-- `story`: the first card comes in with its caption's word, so a scene no longer shows a title alone while the voice leads up to the number.
+- `story`: the first card comes in with its caption's word, so a scene no longer shows a title alone while the voice leads up to the number. `bar-model`: parts that swap or get a bracket are all on the board before it moves.
 
 ## 2027-01-02 [claude] The Studio fixes its own warnings, and solid chalk
 - Awss's review of the mental maths video: the chalk is too light, and the Studio lists warnings instead of fixing them.
