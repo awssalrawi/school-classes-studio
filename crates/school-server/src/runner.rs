@@ -294,7 +294,13 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
                 if report["needsCorrection"] == false {
                     break;
                 }
-                for stage in fixes {
+                // A rewrite that fails leaves the last good version and its warnings for review.
+                let (rewrite, rest) = fixes.split_first().context("No correction stage")?;
+                if let Err(e) = work.stage(rewrite, None, Some(&report)).await {
+                    eprintln!("Correction of item {id} stopped at {rewrite}: {e:#}");
+                    break;
+                }
+                for stage in rest {
                     work.stage(stage, None, Some(&report)).await?;
                 }
                 result = work.stage(name, None, Some(&report)).await?;
