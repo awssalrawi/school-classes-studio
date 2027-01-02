@@ -2,6 +2,12 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2027-01-02 [claude] New النور opening for every video, and a small logo on pages
+- Awss found the brick logo very weak for an AI school and approved the new opening for all videos. `engines/blender/logo_intro.py`: a spark wakes an AI network, glowing blocks write النور from right to left, and the spark lands as the dot of the ن and lights the finished letters. It lasts 4 s (was 2.4 s) and the script also makes the sound.
+- Runner (Codex area, for review): the assemble stage uses the opening's own sound instead of the chime, and brightens the last 0.25 s into the lesson's page colour. `INTRO` is 4 s, the QA sheet looks at 3.3 s and 5.6 s, and the assemble stage may take 40 minutes because the first render needs about 12. Later videos reuse the clip.
+- `common/brand/logo-small.svg`: the same look for pages. The page template shows it in the header of lesson, practice and review pages, and in blue when printed.
+- Criteria v9: B1 changed, G8 added. Feedback triage is told how long the opening of the reviewed version is, so timed notes on older videos still land on the right line.
+
 ## 2027-01-02 [claude] Reviews no longer cut explanations
 - Awss on the mental maths video v3: the line saying 18 + 12 gives an easy number is gone. The script checker had counted about 309 words where there were 281, so three reasons were cut to meet a limit that was never broken.
 - Runner (Codex area, for review): the program counts words and seconds for the script check, and lists every spoken line that changed or went missing since the last version. A revision can reuse recordings from any earlier version, not only the last.

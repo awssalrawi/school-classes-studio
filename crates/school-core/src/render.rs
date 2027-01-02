@@ -198,7 +198,8 @@ pub fn render_page(project: &Path, page: &Page, meta: &Value) -> io::Result<Stri
         katex_css=>include_str!(concat!(env!("OUT_DIR"),"/katex.css")),
         katex_js=>include_str!("../assets/katex/katex.min.js"),
         katex_autorender_js=>include_str!("../assets/katex/auto-render.min.js"),
-        page_css=>page_css,page_js=>asset("page.js")?
+        page_css=>page_css,page_js=>asset("page.js")?,
+        logo=>fs::read_to_string(project.join("common/brand/logo-small.svg")).unwrap_or_default()
     };
     let empty = json!({});
     let media = |filename: &str| {

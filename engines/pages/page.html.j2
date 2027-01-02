@@ -15,6 +15,9 @@
 <body class="kind-{{ page.kind }}">
 <header class="hero">
   <div class="hero-inner">
+    {%- if assets.logo %}
+    <div class="brand">{{ assets.logo | safe }}</div>
+    {%- endif %}
     <p class="crumbs">{{ meta.subject }} · {{ meta.grade }}{% if meta.branch %} · {{ meta.branch }}{% endif %}</p>
     <p class="kind-chip">{{ t[page.kind] }}</p>
     <h1>{{ page.title | rich }}</h1>
