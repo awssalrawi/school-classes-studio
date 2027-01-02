@@ -17,6 +17,7 @@ You write the chapter review page: the one page a student opens the night before
 4. `heading` "اختبار الفصل" / "Chapter test": 15–25 `question`s in exam style, covering every lesson, easy → hard, with the book's chapter test and chapter exercises included (cite pages). Every question has `answer`, worked `solution` and `bookPage`.
 
 ## Rules
+- Mark exercises and parts the way the book does (G7): write the book's own number as `[[7]]` before the exercise, in `prompt`, `answer` and the first `solution` step of that part, in the book's order. Never invent labels such as (أ) (ب). If the book itself uses letters, write its letter: `[[B]]`. An exercise you add yourself has no number, so make it its own question instead of a part.
 Same as the practice page: only the chapter's content, book notation, maths in `$…$`, real-mistake distractors.
 
 Write the file and stop. Last line: `lessons: <n>, terms: <n>, rules: <n>, questions: <n>`.

@@ -52,6 +52,13 @@ h3.heading { font-size: 1.2rem; }
 .video video { width: 100%; border-radius: var(--radius); background: #000; box-shadow: var(--shadow); }
 .video-missing { padding: 2.5rem 1rem; text-align: center; background: var(--blue-tint); border-radius: var(--radius); color: var(--muted); }
 .question .qnum { display: inline-grid; place-items: center; min-width: 1.8rem; height: 1.8rem; border-radius: 999px; background: var(--blue); color: #fff; font-size: .85rem; }
+.bookno { display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.9rem; padding-inline: .3rem; border-radius: 6px; background: radial-gradient(circle, #CFE3F6 0%, #6FA8DC 85%); color: var(--ink); font-size: .95rem; font-weight: 600; line-height: 1; vertical-align: middle; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.parts { direction: ltr; display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .8rem 1.2rem; margin: .5rem 0 .8rem; }
+.part { display: grid; grid-template-columns: auto 1fr; gap: .7rem; align-items: start; }
+.part > div { padding-top: .05rem; }
+.steps .bookno, .callout .bookno { margin-inline: .15rem .35rem; }
+.steps:has(.bookno) { list-style: none; padding-inline-start: 0; }
+.steps:has(.bookno) li:not(:has(.bookno)) { padding-inline-start: 2.5rem; }
 .question .prompt { margin: .2rem 0 .6rem; font-weight: 500; }
 .choices { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
 .choice { font: inherit; text-align: start; padding: .6rem .9rem; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }

@@ -7,6 +7,7 @@ Return `page-check.json`: `{"pass": bool, "rules": [{"id", "pass", "note"}], "bl
 Check at least:
 - C1/G4: every fact, number, formula and question is on the given pages; nothing from later lessons.
 - C2: notation and terms match the page images exactly (exponents, symbols, units, names).
+- G7: exercise numbers `[[n]]` match the book page image; no invented part labels such as (أ) (ب).
 - G1/G2/G3: the block order and counts for the page kind.
 - Every `mcq.answer` is one of its `choices`; every `solution` reaches its `answer`; recompute every numeric answer yourself.
 - Maths is in `$…$`; no plain-digit exponents; SVG figures follow the README rules.

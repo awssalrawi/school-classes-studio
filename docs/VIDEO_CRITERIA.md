@@ -1,4 +1,4 @@
-# Video Criteria (v6, 2026-12-21)
+# Video Criteria (v7, 2027-01-02)
 
 The standard every lesson video and practice file must meet. The `criteria-reviewer` agent checks each rule by its ID. When the user gives feedback, add it to the log at the bottom, turn it into a rule (new ID or edited rule), and bump the version. Never delete a rule silently: mark it `retired` with the date.
 
@@ -61,6 +61,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 - **G4 Accuracy.** Rules C1–C4 apply to every page. Every question is answerable from the book pages of that part or chapter.
 - **G5 Look.** One self-contained HTML file per page from the `engines/pages/` templates: blue house style, subject accent, generous spacing, readable at 18 px body, max line length about 70 characters, high contrast, print-friendly, works on a phone. Arabic pages `dir="rtl"`; maths and formulas render with KaTeX and stay left-to-right inside Arabic text.
 - **G6 Language.** Same rule as D1; Modern Standard Arabic, short sentences, speaks to the student as "you".
+- **G7 Exercise numbers.** Exercises and their parts carry the book's own number (or letter, where the book uses letters), in a blue box like the book's. No labels the book does not have, such as (أ) (ب).
 
 ## H. Quality gate (automatic, before publish)
 - **H1** ffprobe: duration ≤ 240 s, 1080p, audio present, no silent gap > 2 s.
@@ -78,6 +79,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2027-01-02 · maths pre-test page v2 · (أ) (ب) conflict with the book, which has no such naming; use a box with a blue background like the book · G7 added; number boxes in engines/pages
 - 2026-12-21 · النور logo · Flat letters are not nice, make them like a 3D wall and keep the sun; the brick one is better, but the و looks bad in that font; Naskh chosen · logo.svg, logo_intro.py
 - 2026-12-21 · maths 1-4 v8 · Good. جِدْ was said "jiddu", it must be "jid"; open every video with a logo of the platform name النور in Arabic; is adding two negative numbers already taught (X + 11 = −33)?; the moving term overlapped the other number · pronunciation list; B1 logo; M12 reminder; move-term timing fixed. The book takes adding negatives as known (pp. 7, 12)
 - 2026-12-21 · maths 1-4 v6 · Voice very slow again; the females picture appeared while the voice said "25 males", and the other way round; screen text does not match the voice 100 %; مزارع said "mezari"; use a blackboard for maths texts · M1 now a speaking rate (1.45 words/s) for any voice; M4 pronunciation list; M10 screen words = voice words (checked by the runner); M11 pictures on their word. Blackboard: M9 in the chalkboard change

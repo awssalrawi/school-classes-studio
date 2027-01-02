@@ -30,7 +30,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 14,
-          "description": "its number"
+          "description": "its number; equals the sum of the parts"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^L[0-9]+[a-z]?(:[^\\s:]+)?$",
+          "description": "when the number appears, if the voice says it after the scene starts: L13:ثلاثين"
         }
       }
     },
@@ -42,7 +47,6 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "label",
           "value"
         ],
         "properties": {
@@ -50,7 +54,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 24,
-            "description": "what the part is"
+            "description": "what the part is; leave out when it would only repeat the value"
           },
           "value": {
             "type": "string",

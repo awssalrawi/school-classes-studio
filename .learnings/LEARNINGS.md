@@ -15,6 +15,12 @@ Entry format:
 - Promoted to: (file and rule id, when promoted)
 ```
 
+## 2027-01-02 Invented part labels clash with the book
+- Category / Area / Status: correction / docs / promoted
+- What happened: The practice page grouped book exercises 2 to 6 as (أ) to (هـ), so students could not match them to the book.
+- What to do next time: Look at the page image for how the book marks exercises and reuse its number or letter.
+- Promoted to: VIDEO_CRITERIA G7, page prompts
+
 ## 2026-12-20 GSAP seek skips callbacks
 - Category / Area / Status: knowledge_gap / video / resolved
 - What happened: A chalk stick driven by the timeline's `onUpdate` never moved in renders, because the renderer seeks with events suppressed.
