@@ -263,11 +263,11 @@ SL.groups.forEach((g, i) => {
   rich(make("div", "cap", el), g.caption);
   let v = null;
   if (g.value) { v = rich(make("div", "val", el), g.value); v.dir = "auto"; }
-  /* The first card is there from frame 0 when nothing else is, so the scene is not empty (M8); its picture and
-     number still wait for their word (M11). */
-  const early = i === 0 && !SL.text && times[i] >= 0.4;
-  enter(el, early ? 0 : times[i]);
-  if (early) { enter(box, times[i], 0); if (v) enter(v, times[i], 0); }
+  /* The first card comes with its caption's word (from frame 0 when nothing else is on screen, M8); its picture
+     and number still wait for their own word (M11). */
+  const card = i > 0 ? times[i] : !SL.text ? 0 : g.at ? Math.min(times[i], cue(g.at.split(":")[0], g.caption, 0.05)) : times[i];
+  enter(el, card);
+  if (times[i] - card >= 0.4) { enter(box, times[i], 0); if (v) enter(v, times[i], 0); }
   if (times[i] >= 0.4) tl.fromTo(box.children, { scale: 0.6 }, { scale: 1, duration: 0.4, stagger: 0.04, ease: "back.out(1.6)" }, times[i]);
   if (g.unknown) tl.to(el, { scale: 1.05, duration: 0.5, yoyo: true, repeat: 1, ease: "power1.inOut" }, SL.askAt ? cue(SL.askAt, SL.ask, 0.2) : Math.min(D - 1.2, times[i] + 1));
 });

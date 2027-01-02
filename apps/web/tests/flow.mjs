@@ -48,6 +48,22 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true }).first();
   const click = (name) => button(name).click();
   const link = (name) => page.getByRole("link", { name, exact: true }).first().click();
+  // Many background tabs must not use up the browser's connections and leave a new tab on "Loading…".
+  const tabs = await browser.newContext();
+  for (let i = 0; i < 7; i++) {
+    const tab = await tabs.newPage();
+    await tab.goto("http://127.0.0.1:" + port, { timeout: 10000 });
+    await tab.getByRole("button", { name: "New class" }).first().waitFor({ timeout: 10000 });
+    // Headless tabs always report themselves as visible.
+    await tab.evaluate(() => {
+      Object.defineProperty(document, "hidden", { value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  }
+  const last = await tabs.newPage();
+  await last.goto("http://127.0.0.1:" + port, { timeout: 10000 });
+  await last.getByText("Live updates").first().waitFor({ timeout: 10000 });
+  await tabs.close();
   await page.goto("http://127.0.0.1:" + port);
   await click("New class");
   await page.getByLabel("English subject name").fill("Reading");

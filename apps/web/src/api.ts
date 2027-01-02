@@ -103,13 +103,25 @@ export function useActivity() {
 export function useLive() {
   const [online, setOnline] = useState(false);
   useEffect(() => {
-    const source = new EventSource("/api/events");
-    source.onopen = () => {
-      setOnline(true);
-      void client.invalidateQueries();
+    // A browser allows six connections to one site, shared by all its tabs. Six open tabs that each
+    // keep one for live updates leave none for pages, so a hidden tab lets go of its own.
+    let source: EventSource | undefined;
+    const connect = () => {
+      if (source || document.hidden) return;
+      source = new EventSource("/api/events");
+      source.onopen = () => {
+        setOnline(true);
+        void client.invalidateQueries();
+      };
+      source.onerror = () => setOnline(false);
+      source.onmessage = receive;
     };
-    source.onerror = () => setOnline(false);
-    source.onmessage = ({ data }) => {
+    const release = () => {
+      source?.close();
+      source = undefined;
+    };
+    const sync = () => (document.hidden ? release() : connect());
+    const receive = ({ data }: MessageEvent) => {
       const event = JSON.parse(data);
       if (event.type === "ingest_failed")
         toast.error("Book processing failed. Check the Books tab and the server log.");
@@ -137,7 +149,16 @@ export function useLive() {
         );
       void client.invalidateQueries({ predicate: (q) => paths.includes(String(q.queryKey[0])) });
     };
-    return () => source.close();
+    connect();
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("pagehide", release);
+    window.addEventListener("pageshow", connect);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("pagehide", release);
+      window.removeEventListener("pageshow", connect);
+      release();
+    };
   }, []);
   return online;
 }
