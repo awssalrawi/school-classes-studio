@@ -34,6 +34,7 @@ Vendor KaTeX (MIT) and the fonts (OFL) into the renderer crate at build time; no
 ## Rules the content must follow (the writers' prompts repeat these)
 - Maths in `$…$` (inline) or `rule.formula` (display LaTeX, no `$`). Never write exponents as plain digits: `$10^6$`, not `106`.
 - SVG figures: `viewBox` set, no fixed width/height, colours from the house palette, Arabic `<text>` with `text-anchor="middle"` and `direction="rtl"`, at least 20 px text.
+- **Exercise numbers:** `[[7]]` in a text draws the book's own exercise number in a blue box (`page.js`). One `[[n]]` at the start of a `prompt` replaces the page's question number. Several in a `prompt` or `answer` become a grid, one part per number, each running up to the next `[[n]]`, with no separator between them. Start a part's first `solution` step with its `[[n]]`. On a page that uses them, the page's own 1, 2, 3 count is hidden so numbers never clash. Never write (أ) (ب) or (a) (b) for parts.
 - `question.answer` for `mcq` must equal one of `choices` exactly.
 
 ## Preview

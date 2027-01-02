@@ -2,6 +2,10 @@
 
 Newest first. Tag each entry `[claude]` or `[codex]`, and name the PR when there is one.
 
+## 2027-01-02 [claude] Book exercise numbers on pages
+- Awss's review of the maths pre-test page: the (أ) (ب) labels conflict with the book. Pages now show the book's own exercise number in a blue box, written `[[7]]` in the page JSON and drawn by `engines/pages/page.js` and `page.css`. The page's own question count is hidden where they are used.
+- Criteria v7: G7 added. The practice, lesson page, review and page-check prompts follow it.
+
 ## 2027-01-01 [claude] Script lines always name a page
 - The first run of item 2 (mental maths, p. 8) failed twice at the script stage with "Unassigned page": `pipeline/script/prompt.md` allowed `[]` on `end` lines, but the runner requires a page on every line. The prompt now asks for the item's own page there.
 - First build of item 2 drew chicks as cardboard boxes and showed the properties with letters the book does not use, one of them wrongly (a bar `a = b + c` beside `a × (b + c)`). Route prompt: general rules use the numbers of a book example, and a bar's whole is the sum of its parts.

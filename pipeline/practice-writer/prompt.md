@@ -23,6 +23,7 @@ You write one practice page for a part (usually one book lesson). It is where th
 ## Rules
 - Only what the part's pages teach (G4, C1). Book notation (C2).
 - Wrong `mcq` choices are the answers of real mistakes (e.g. `4 × 3` for `4^3`), not random numbers.
+- Mark exercises and parts the way the book does (G7): write the book's own number as `[[7]]` before the exercise, in `prompt`, `answer` and the first `solution` step of that part, in the book's order. Never invent labels such as (أ) (ب). If the book itself uses letters, write its letter: `[[B]]`. An exercise you add yourself has no number, so make it its own question instead of a part.
 - Maths only in `$…$`; `mcq.answer` equals one choice exactly.
 
 Write the file and stop. Last line: `questions: <n> (mcq <n>, fill <n>, short <n>, problem <n>)`.
