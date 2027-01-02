@@ -31,8 +31,10 @@ html,body{margin:0;background:var(--bg)}
 
 /* Chalkboard theme (VIDEO_CRITERIA E7): add class "board" to #root. Maths text and explanations only.
    Slate + wood frame are drawn by base.js; strokes and text get the #chalk filter; text is written, not faded in. */
-#root.board{--bg:#2f4a3b;--ink:#f1f0e6;--muted:#c8d2c9;--line:rgba(241,240,230,.6);--primary:#8fc6ee;--primary-dark:#bfe0f7;--tint:rgba(241,240,230,.07);--accent:#f2d65c;--warn:#f08fb0;--ok:#a7dc8a;--surface:transparent;--on-fill:#f1f0e6;--hi-bg:rgba(242,214,92,.12);--unk-bg:transparent;--unk-ink:#f2d65c;--plate:#f1f0e6;--jump:#f08fb0;--shadow:none;font-family:'Cabin Sketch','Aref Ruqaa',serif;font-weight:700}
+#root.board{--bg:#2f4a3b;--ink:#fbfaf2;--muted:#dfe6e0;--line:rgba(251,250,242,.95);--primary:#8fc6ee;--primary-dark:#bfe0f7;--tint:rgba(241,240,230,.07);--accent:#f2d65c;--warn:#f08fb0;--ok:#a7dc8a;--surface:transparent;--on-fill:#fbfaf2;--hi-bg:rgba(242,214,92,.12);--unk-bg:transparent;--unk-ink:#f2d65c;--plate:#fbfaf2;--jump:#f08fb0;--shadow:none;font-family:'Cabin Sketch','Aref Ruqaa',serif;font-weight:700}
 #root.board #stage{filter:url(#chalk)}
+/* The chalk font draws digits with hollow hatching; a stroke in the same colour fills it, so they read as solid chalk. */
+#root.board #stage *{-webkit-text-stroke:.035em currentColor}
 #root.board .bar{display:none}
 #root.board .label,#root.board .text,#root.board .title,#root.board .big{font-weight:700}
 #root.board .card{border-width:4px}
@@ -189,7 +191,7 @@ function chalkSetup() {
   const defs = document.createElement("div");
   defs.innerHTML = '<svg width="0" height="0" style="position:absolute"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">' +
     '<feTurbulence type="fractalNoise" baseFrequency="0.9 0.45" numOctaves="2" seed="7" result="n"/>' +
-    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.75" result="holes"/>' +
+    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.3" result="holes"/>' +
     '<feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="3" result="w"/>' +
     '<feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" result="rough"/>' +
     '<feComposite in="rough" in2="holes" operator="in" result="grain"/>' +
@@ -223,9 +225,9 @@ function chalkFrame(T, stick) {
 }
 if (BOARD) chalkSetup();
 /* BASE-JS:END */
-rich(document.getElementById("label"), SL.label || (S.language === "ar" ? "في هذا الدرس" : "In this lesson"));
+if (SL.label) { rich(document.getElementById("label"), SL.label); enter("#label", 0); } else document.getElementById("label").remove();
 rich(document.getElementById("goal"), SL.goal);
-enter("#label", 0); enter("#goal", 0.25);
+enter("#goal", 0.25);
 tl.fromTo(".bar", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power2.out", transformOrigin: S.language === "ar" ? "right" : "left" }, 0);
 window.__timelines["scene"] = tl;
 </script>

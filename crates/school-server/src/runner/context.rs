@@ -55,6 +55,17 @@ impl Work<'_> {
             .rev()
             .map(|(title, goal)| json!({"title":title,"goal":goal}))
             .collect();
+        // The end card names the next lesson (B4), so practice and review items are skipped.
+        let next: Option<(String, String)> = query_as(
+            "SELECT i.title,i.goal FROM class_items i JOIN class_items me ON i.plan_id=me.plan_id
+             WHERE me.id=? AND i.kind='video'
+             AND (i.chapter_ord,i.part_ord,i.ord)>(me.chapter_ord,me.part_ord,me.ord)
+             ORDER BY i.chapter_ord,i.part_ord,i.ord LIMIT 1",
+        )
+        .bind(self.item)
+        .fetch_optional(&mut *db)
+        .await?;
+        let next = next.map(|(title, goal)| json!({"title":title,"goal":goal}));
         let mut refs = item.book_refs.clone();
         let mut approved = vec![];
         if self.kind != ItemKind::Video {
@@ -136,7 +147,7 @@ impl Work<'_> {
         ensure!(!pages.is_empty(), "No book pages");
         let context = json!({"class":class,"grade":grade,"branch":branch,"itemId":item.id,"kind":item.kind,"title":item.title,"goal":item.goal,
             "chapter":chapter,"part":part,"bookRefs":item.book_refs,"language":class.language,
-            "previousItems":previous,"approved":approved,"pages":pages});
+            "previousItems":previous,"nextLesson":next,"approved":approved,"pages":pages});
         self.save("context.json", &serde_json::to_vec_pretty(&context)?)
     }
 }

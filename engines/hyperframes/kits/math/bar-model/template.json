@@ -1,6 +1,6 @@
 {
   "title": "Bar model",
-  "use": "A whole split into parts, one of them unknown. Shows which numbers add up and why we subtract, before or beside the equation.",
+  "use": "A whole split into parts, one of them unknown. Shows which numbers add up and why we subtract, before or beside the equation. Also shows a rule with shapes only, no numbers: parts trade places (swapAt) or a bracket moves between them (brackets). Only for sums: never for the factors of a product.",
   "minSec": 5,
   "maxSec": 25,
   "engine": "html"

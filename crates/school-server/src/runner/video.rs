@@ -408,7 +408,9 @@ impl Work<'_> {
                 }
                 if name == "qa" {
                     outputs.push("contact.jpg".into());
-                    inputs.push("route.json".into());
+                    inputs.extend(
+                        ["route.json", "script.json", "voice/timing.json"].map(String::from),
+                    );
                 }
                 for (idx, scene) in route.scenes.iter().enumerate() {
                     if matches!(scene.engine.as_deref(), Some("blender" | "aivideo")) {
@@ -428,6 +430,25 @@ impl Work<'_> {
             _ => {}
         }
         Ok(())
+    }
+    /// The voice lines of the last version, so a revision records only what changed.
+    async fn recorded_lines(&self) -> Result<Vec<media::Recorded>> {
+        let old: Option<String> =
+            sqlx::query_scalar("SELECT prefix FROM pipeline_runs WHERE item_id=? AND version=?")
+                .bind(self.item)
+                .bind(self.version.saturating_sub(1))
+                .fetch_optional(&self.app.db)
+                .await?;
+        let Some(old) = old else { return Ok(vec![]) };
+        let get = |file: &str| self.app.storage.get(&format!("{old}/{file}")).ok();
+        let Some(timing) =
+            get("voice/timing.json").and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        else {
+            return Ok(vec![]);
+        };
+        Ok(media::recorded(&timing, |n| {
+            get(&format!("voice/lines/{n:03}.mp3"))
+        }))
     }
     async fn stage_history(&self, root: &Path, name: &str) -> Result<()> {
         let old = if name == "feedback-triage" {
@@ -578,17 +599,20 @@ impl Work<'_> {
                 }
             }
             "qa" => {
-                h1 = media::qa(root, &self.route()?, log).await?;
+                let times;
+                (h1, times) = media::qa(root, &self.route()?, log).await?;
                 if !self.subtitles()? {
                     task += "This subject has no subtitles by design. Do not ask for captions. ";
                 }
                 task += &format!(
-                    "Check {rel}/contact.jpg (one frame per ten seconds) against H2, D4 and E. Include rule H2. "
+                    "Check {rel}/contact.jpg against H2, D4 and E. Its frames run left to right, top to bottom, at these seconds of the video: {times}. Scene and word times in voice/timing.json start after the {} s logo opening. Include rule H2. ",
+                    media::INTRO
                 );
                 "video-check"
             }
             "voice" => {
-                media::voice(project, root, &context, &self.script()?, log).await?;
+                let previous = self.recorded_lines().await?;
+                media::voice(project, root, &context, &self.script()?, &previous, log).await?;
                 ""
             }
             "build-scenes" => {
@@ -738,8 +762,13 @@ impl Work<'_> {
                     result["needsCorrection"] = json!(!warnings.is_empty());
                     result["passed"] = json!(warnings.is_empty());
                     result["pass"] = json!(warnings.is_empty());
-                    if let Some(issues) = result["bookIssues"].as_array() {
-                        warnings.extend(issues.iter().map(|v| format!("Book: {v}")));
+                    // Notes about the printed book come from the script check, which reads its pages.
+                    if name != "qa"
+                        && let Some(issues) = result["bookIssues"].as_array()
+                    {
+                        warnings.extend(issues.iter().map(|v| {
+                            format!("Book: {}", v.as_str().map_or(v.to_string(), str::to_owned))
+                        }));
                     }
                     result["warnings"] = json!(warnings);
                 }

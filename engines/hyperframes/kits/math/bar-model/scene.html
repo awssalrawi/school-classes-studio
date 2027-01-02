@@ -31,8 +31,10 @@ html,body{margin:0;background:var(--bg)}
 
 /* Chalkboard theme (VIDEO_CRITERIA E7): add class "board" to #root. Maths text and explanations only.
    Slate + wood frame are drawn by base.js; strokes and text get the #chalk filter; text is written, not faded in. */
-#root.board{--bg:#2f4a3b;--ink:#f1f0e6;--muted:#c8d2c9;--line:rgba(241,240,230,.6);--primary:#8fc6ee;--primary-dark:#bfe0f7;--tint:rgba(241,240,230,.07);--accent:#f2d65c;--warn:#f08fb0;--ok:#a7dc8a;--surface:transparent;--on-fill:#f1f0e6;--hi-bg:rgba(242,214,92,.12);--unk-bg:transparent;--unk-ink:#f2d65c;--plate:#f1f0e6;--jump:#f08fb0;--shadow:none;font-family:'Cabin Sketch','Aref Ruqaa',serif;font-weight:700}
+#root.board{--bg:#2f4a3b;--ink:#fbfaf2;--muted:#dfe6e0;--line:rgba(251,250,242,.95);--primary:#8fc6ee;--primary-dark:#bfe0f7;--tint:rgba(241,240,230,.07);--accent:#f2d65c;--warn:#f08fb0;--ok:#a7dc8a;--surface:transparent;--on-fill:#fbfaf2;--hi-bg:rgba(242,214,92,.12);--unk-bg:transparent;--unk-ink:#f2d65c;--plate:#fbfaf2;--jump:#f08fb0;--shadow:none;font-family:'Cabin Sketch','Aref Ruqaa',serif;font-weight:700}
 #root.board #stage{filter:url(#chalk)}
+/* The chalk font draws digits with hollow hatching; a stroke in the same colour fills it, so they read as solid chalk. */
+#root.board #stage *{-webkit-text-stroke:.035em currentColor}
 #root.board .bar{display:none}
 #root.board .label,#root.board .text,#root.board .title,#root.board .big{font-weight:700}
 #root.board .card{border-width:4px}
@@ -54,9 +56,13 @@ html,body{margin:0;background:var(--bg)}
 .cap{font-size:60px;font-weight:600;white-space:nowrap}
 .vals{position:relative;height:100px;width:100%}
 .vals>div{position:absolute;inset:0;text-align:center;font-size:84px;font-weight:700;line-height:100px}
+.brk{position:relative;height:56px;margin-top:14px}
+.brk i{position:absolute;top:0;height:40px;box-sizing:border-box;border:7px solid var(--warn);border-top:0;border-radius:0 0 18px 18px}
 .eqs{display:flex;flex-direction:column;gap:12px;align-items:center;direction:ltr;font-size:96px}
 #root.board .tot{background:transparent;border:5px solid var(--primary);color:var(--ink)}
 #root.board .p{border:4px solid var(--line);color:var(--ink)}
+#root.board .p.a{border-color:var(--primary)}
+#root.board .p.b{border-color:var(--accent)}
 #root.board .p.unknown{border:5px dashed var(--warn);color:var(--accent)}
 </style>
 </head>
@@ -66,7 +72,7 @@ html,body{margin:0;background:var(--bg)}
 <div class="bar"></div>
 <div class="safe center">
   <div id="label" class="label"></div>
-  <div class="wrap"><div id="tot" class="tot"></div><div id="parts" class="parts"></div></div>
+  <div class="wrap"><div id="tot" class="tot"></div><div id="parts" class="parts"></div><div id="brk" class="brk"></div></div>
   <div id="eqs" class="eqs"></div>
 </div>
 </div>
@@ -202,7 +208,7 @@ function chalkSetup() {
   const defs = document.createElement("div");
   defs.innerHTML = '<svg width="0" height="0" style="position:absolute"><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">' +
     '<feTurbulence type="fractalNoise" baseFrequency="0.9 0.45" numOctaves="2" seed="7" result="n"/>' +
-    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.75" result="holes"/>' +
+    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.3" result="holes"/>' +
     '<feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="3" result="w"/>' +
     '<feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" result="rough"/>' +
     '<feComposite in="rough" in2="holes" operator="in" result="grain"/>' +
@@ -238,16 +244,36 @@ if (BOARD) chalkSetup();
 /* BASE-JS:END */
 if (SL.label) rich(document.getElementById("label"), SL.label); else document.getElementById("label").remove();
 const tot = document.getElementById("tot"), one = make("span", "", tot), two = make("span", "", tot);
-one.dir = "auto"; two.dir = "auto"; two.style.display = "inline-block"; if (SL.total.label) rich(one, SL.total.label); else one.remove(); rich(two, SL.total.value);
-if (SL.total.at) enter(two, at(SL.total.at, 0.1));
+one.dir = "auto"; two.dir = "auto"; two.style.display = "inline-block"; if (SL.total.label) rich(one, SL.total.label); else one.remove(); if (SL.total.value) rich(two, SL.total.value); else two.remove();
+one.style.display = "inline-block";
+if (SL.total.at) enter(SL.total.value ? two : one, at(SL.total.at, 0.1));
 const parts = document.getElementById("parts"), times = when(SL.parts);
 SL.parts.forEach((p, i) => {
-  const e = make("div", "p" + (p.unknown ? " unknown" : ""), parts); e.style.flex = (p.weight || 1) + " 1 0";
+  const e = make("div", "p" + (p.unknown ? " unknown" : "") + (SL.swapAt ? " " + "ab"[i] : ""), parts); e.style.flex = (p.weight || 1) + " 1 0";
   if (p.label) { const c = make("div", "cap", e); c.dir = "auto"; rich(c, p.label); }
+  if (!p.value) { enter(e, p.at ? times[i] : 0); return; }
   const v = make("div", "vals", e), now = rich(make("div", "", v), p.value);
   enter(e, SL.parts[i].at ? times[i] : 0);
   if (p.reveal) { const then = rich(make("div", "", v), p.reveal), t = at(p.revealAt, 0.3, D * 0.7); tl.set(then, { opacity: 0 }, 0); tl.to(now, { opacity: 0, duration: 0.3 }, t); tl.to(then, { opacity: 1, duration: 0.3 }, t + 0.2); }
 });
+/* Order does not matter: the two parts trade places, one passing below the other. */
+const boxes = [...parts.children], GAP = 16;
+if (SL.swapAt && boxes.length === 2) {
+  const [a, b] = boxes, t = at(SL.swapAt, 0.1);
+  tl.to(a, { x: b.offsetWidth + GAP, duration: 1.4, ease: "power1.inOut" }, t);
+  tl.to(b, { x: -(a.offsetWidth + GAP), duration: 1.4, ease: "power1.inOut" }, t);
+  tl.to(b, { y: 250, duration: 0.7, ease: "power1.out", yoyo: true, repeat: 1 }, t);
+}
+/* Brackets: a pink bracket under the parts that are worked out first. It slides to the next pair. */
+const brk = document.getElementById("brk");
+if (SL.brackets) {
+  const mark = make("i", "", brk), spot = b => ({ left: boxes[b.from].offsetLeft - boxes[0].offsetLeft, width: boxes[b.to].offsetLeft + boxes[b.to].offsetWidth - boxes[b.from].offsetLeft });
+  SL.brackets.forEach((b, i) => {
+    const t = b.at ? at(b.at, 0.1) : 0, s = spot(b);
+    if (i === 0) { tl.set(mark, { ...s, opacity: t < 0.4 ? 1 : 0 }, 0); if (t >= 0.4) tl.to(mark, { opacity: 1, duration: 0.4 }, t); }
+    else tl.to(mark, { ...s, duration: 0.9, ease: "power1.inOut" }, t);
+  });
+} else brk.remove();
 const eqs = document.getElementById("eqs"), et = when(SL.equations || []);
 (SL.equations || []).forEach((q, i) => { const e = tex(make("div", "", eqs), q.latex); enter(e, et[i]); });
 if (!SL.equations) eqs.remove();

@@ -79,6 +79,7 @@ The pages exist so a student can learn the whole subject from this course alone.
 ## Feedback log
 Newest first. Format: `date · item · what the user said · rule added or changed`.
 
+- 2027-01-02 · mental maths video v2 · The chalk looks a bit light, make it a bit more opaque (all videos); the Studio should fix its own warnings, not list them · Chalk in the shared board style is solid: lines at full strength, digits filled, less grain. Checks now correct and re-check up to three rounds; headings the voice does not say are gone from the templates (M10); a rule said before any example is shown with shapes only (M5)
 - 2027-01-02 · maths pre-test page v2 · (أ) (ب) conflict with the book, which has no such naming; use a box with a blue background like the book · G7 added; number boxes in engines/pages
 - 2026-12-21 · النور logo · Flat letters are not nice, make them like a 3D wall and keep the sun; the brick one is better, but the و looks bad in that font; Naskh chosen · logo.svg, logo_intro.py
 - 2026-12-21 · maths 1-4 v8 · Good. جِدْ was said "jiddu", it must be "jid"; open every video with a logo of the platform name النور in Arabic; is adding two negative numbers already taught (X + 11 = −33)?; the moving term overlapped the other number · pronunciation list; B1 logo; M12 reminder; move-term timing fixed. The book takes adding negatives as known (pp. 7, 12)

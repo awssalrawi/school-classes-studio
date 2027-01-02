@@ -101,7 +101,19 @@ struct Work<'a> {
     prefix: String,
 }
 
+/// One check, then up to three rounds of correcting and checking again.
+const MAX_CHECKS: u32 = 4;
+
 impl Work<'_> {
+    async fn checks(&self, stage: &str) -> Result<u32> {
+        Ok(
+            query_scalar("SELECT COUNT(*) FROM jobs WHERE run_key=? AND stage=?")
+                .bind(&self.prefix)
+                .bind(stage)
+                .fetch_one(&self.app.db)
+                .await?,
+        )
+    }
     fn key(&self, name: &str) -> String {
         format!("{}/{name}", self.prefix)
     }
@@ -245,7 +257,6 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
     let mut real_video = false;
     let mut real_page = false;
     let mut checked = false;
-    let mut corrected = false;
     for name in names {
         let copy = reuse
             .as_ref()
@@ -255,66 +266,44 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
             .stage(name, copy, None)
             .await
             .with_context(|| format!("Stage {name}"))?;
-        // A timeout during the second check must not grant a second rewrite on resume.
-        corrected |= result.corrected;
-        // M10: the screen must use the voice's words. One rewrite of the route, then a review warning.
+        // M10: the screen must use the voice's words. Anything left after the rewrites goes to the QA stage.
         if name == "route" && copy.is_none() && result.real {
-            let misses = work.screen_mismatch()?;
-            if !misses.is_empty() {
+            for _ in 0..2 {
+                let misses = work.screen_mismatch()?;
+                if misses.is_empty() {
+                    break;
+                }
                 let report = serde_json::json!({"pass":false,"needsCorrection":true,"rules":[{"id":"M10","pass":false,"note":format!("Use only words the voice says in the same scene, taken from its tts. {}", misses.join(". "))}]});
                 result = work.stage(name, None, Some(&report)).await?;
-                let misses = work.screen_mismatch()?;
-                if !misses.is_empty() {
-                    result.warnings.push(format!("M10: {}", misses.join(". ")));
-                }
             }
         }
-        if matches!(name, "criteria-check" | "qa")
-            && copy.is_none()
-            && result.real
-            && !result.warnings.is_empty()
-            && !corrected
-        {
-            let report = work.read_json(if name == "qa" {
-                "qa.json"
-            } else {
-                "criteria-check.json"
-            })?;
-            if report["needsCorrection"] == true {
-                let fixes: &[&str] = if name == "qa" {
-                    &[
-                        "route",
-                        "scene-specs",
-                        "build-scenes",
-                        "render",
-                        "assemble",
-                        "qa",
-                    ]
-                } else {
-                    &["script", "criteria-check"]
-                };
+        // A failed check is corrected and checked again, so only what the agents cannot settle reaches review.
+        // Checks are counted in the database, so a resumed run does not start the rounds over.
+        if copy.is_none() && result.real {
+            let fixes: &[&str] = match name {
+                "criteria-check" => &["script"],
+                "qa" => &["route", "scene-specs", "build-scenes", "render", "assemble"],
+                "page-check" => &[pages::writer(kind)],
+                _ => &[],
+            };
+            while !fixes.is_empty()
+                && !result.warnings.is_empty()
+                && work.checks(name).await? < MAX_CHECKS
+            {
+                let report = work.read_json(&format!("{name}.json"))?;
+                if report["needsCorrection"] == false {
+                    break;
+                }
                 for stage in fixes {
-                    result = work.stage(stage, None, Some(&report)).await?;
+                    work.stage(stage, None, Some(&report)).await?;
                 }
+                result = work.stage(name, None, Some(&report)).await?;
             }
         }
-        if matches!(name, "criteria-check" | "qa") {
-            corrected = false;
-        }
-        if name == "page-check"
-            && !corrected
-            && copy.is_none()
-            && result.real
-            && !result.warnings.is_empty()
-        {
-            // G/H3: a rejection must change the page before it is checked again.
-            // A reviewer retry alone would inspect exactly the same material.
-            let feedback: serde_json::Value =
-                serde_json::from_slice(&app.storage.get(&work.key("page-check.json"))?)?;
-            if feedback["needsCorrection"] != false {
-                work.stage(pages::writer(kind), None, Some(&feedback))
-                    .await?;
-                result = work.stage(name, None, Some(&feedback)).await?;
+        if name == "qa" && copy.is_none() && result.real {
+            let misses = work.screen_mismatch()?;
+            if !misses.is_empty() {
+                result.warnings.push(format!("M10: {}", misses.join(". ")));
             }
         }
         warnings.extend(result.warnings);
@@ -353,6 +342,9 @@ pub(super) async fn execute(app: &Studio, class: u32, id: u32, version: u32) -> 
             }
         }
     }
+    // The script and the page check read the same book pages, so they can report the same thing.
+    let mut seen = std::collections::HashSet::new();
+    warnings.retain(|w: &String| seen.insert(w.clone()));
     let passed = (!real_video || script_checked)
         && warnings.iter().all(|warning| warning.starts_with("Book: "));
     if !real_page && !real_video {
